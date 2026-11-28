@@ -283,6 +283,140 @@ void testInvalidTimeRejected() {
     std::cout << "[PASS] Invalid event times rejected\n";
 }
 
+void testDynamicFlightClosures() {
+    for (bool blockNext : {true, false}) {
+        Galaxy galaxy;
+
+        for (int id = 1; id <= 3; ++id) {
+            Planet planet{
+                id,
+                "P" + std::to_string(id)
+            };
+
+            planet.resources["food"] =
+                id == 1 ? 100.0 : 0.0;
+
+            planet.storageCapacity["food"] = 200.0;
+
+            galaxy.addPlanet(planet);
+        }
+
+        galaxy.addRoute({
+            1, 2,
+            10.0, 2.0, 3.0, 0.0,
+            100.0, 1.0
+        });
+
+        galaxy.addRoute({
+            2, 3,
+            10.0, 2.0, 3.0, 0.0,
+            100.0, 1.0
+        });
+
+        Spacecraft ship;
+        ship.id = 1;
+        ship.name = "Explorer";
+        ship.currentLocation = 1;
+        ship.cargoCapacity = 20.0;
+        ship.fuelCapacity = 20.0;
+        ship.currentFuel = 20.0;
+
+        Mission mission;
+        mission.id = 1;
+        mission.origin = 1;
+        mission.destination = 3;
+        mission.cargoType = "food";
+        mission.cargoAmount = 10.0;
+        mission.deadline = 10.0;
+
+        FlightSimulator flights(
+            galaxy,
+            {ship},
+            {mission}
+        );
+
+        ConstructionSimulator construction(flights, 0);
+        DynamicEventSimulator simulator(construction);
+
+        auto plan = MissionScheduler::plan(
+            galaxy,
+            flights.freeShips(),
+            flights.pendingMissions(),
+            0.0
+        );
+
+        assert(plan.assignments.size() == 1);
+
+        flights.acceptPlan(plan);
+
+        DynamicEvent event;
+        event.id = 1;
+        event.time = 1.0;
+
+        event.payload = RouteAvailabilityEvent{
+            blockNext ? 2 : 1,
+            blockNext ? 3 : 2,
+            false
+        };
+
+        simulator.schedule(event);
+        simulator.advanceTo(4.0);
+
+        assert(simulator.statistics().applied == 1);
+        assert(flights.routeReservations().empty());
+        assert(flights.stockReservations().empty());
+        assert(!flights.isBusy(1));
+        assert(flights.cargoOnboard() == 0.0);
+
+        if (blockNext) {
+            // Route 2 -> 3 closes before the ship enters it.
+            assert(
+                flights.getMission(1).status
+                == MissionStatus::Failed
+            );
+
+            assert(
+                flights.getShip(1).currentLocation == 2
+            );
+
+            assert(
+                flights.getShip(1).currentFuel == 17.0
+            );
+
+            assert(
+                galaxy.getPlanet(2).resources.at("food")
+                == 10.0
+            );
+
+            assert(
+                galaxy.getPlanet(3).resources.at("food")
+                == 0.0
+            );
+        } else {
+            // Route 1 -> 2 closes after the ship entered it.
+            assert(
+                flights.getMission(1).status
+                == MissionStatus::Completed
+            );
+
+            assert(
+                flights.getShip(1).currentLocation == 3
+            );
+
+            assert(
+                flights.getShip(1).currentFuel == 14.0
+            );
+
+            assert(
+                galaxy.getPlanet(3).resources.at("food")
+                == 10.0
+            );
+        }
+    }
+
+    std::cout
+        << "[PASS] Dynamic closures during active flights\n";
+}
 int main() {
     testBlockAndReopen();
     testWormholeCollapse();
@@ -291,6 +425,7 @@ int main() {
     testSameTimeInsertionOrder();
     testDuplicateIdRejected();
     testInvalidTimeRejected();
+    testDynamicFlightClosures();
 
     std::cout << "All dynamic event tests passed!\n";
     return 0;
