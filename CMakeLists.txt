@@ -314,6 +314,28 @@ if(BUILD_TESTING)
         COMMAND flight_simulation_tests
     )
 endif()
+    add_executable(dynamic_event_tests
+        tests/DynamicEventTests.cpp
+    )
+
+    target_link_libraries(dynamic_event_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(dynamic_event_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(dynamic_event_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME DynamicEventTests
+        COMMAND dynamic_event_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
