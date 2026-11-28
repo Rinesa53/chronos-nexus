@@ -1,6 +1,8 @@
 #include "Galaxy.h"
 #include "Dijkstra.h"
 
+#include "DynamicEvent.h"
+
 #include <iostream>
 
 using namespace chronos;
