@@ -2,7 +2,7 @@
 #include "Dijkstra.h"
 
 #include "DynamicEvent.h"
-
+#include "DynamicEventSimulator.h"
 #include <iostream>
 
 using namespace chronos;

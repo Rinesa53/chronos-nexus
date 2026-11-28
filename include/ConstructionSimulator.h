@@ -161,6 +161,14 @@ public:
         const ConstructionSimulator&
     ) = delete;
 
+    FlightSimulator& getFlights() {
+    return flights;
+}
+
+const FlightSimulator& getFlights() const {
+    return flights;
+}
+
     double currentTime() const {
         return flights.currentTime();
     }
