@@ -424,6 +424,28 @@ endif()
         NAME PlanTrackingTests
         COMMAND plan_tracking_tests
     )
+        add_executable(waiting_repair_tests
+        tests/WaitingRepairTests.cpp
+    )
+
+    target_link_libraries(waiting_repair_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(waiting_repair_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(waiting_repair_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME WaitingRepairTests
+        COMMAND waiting_repair_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
