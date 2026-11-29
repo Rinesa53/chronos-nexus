@@ -644,6 +644,18 @@ const Galaxy& getGalaxy() const {
         const PlanDependencyIndex& planDependencies() const {
         return dependencies;
     }
+        bool hasWaitingPlan(int missionId) const {
+        auto active = std::find_if(
+            flights.begin(),
+            flights.end(),
+            [missionId](const auto& entry) {
+                return entry.second.plan.missionId == missionId;
+            }
+        );
+
+        return active != flights.end()
+            && !active->second.loaded;
+    }
         bool repairWaitingPlan(
         int missionId,
         const SchedulerConfig& config = SchedulerConfig{}
