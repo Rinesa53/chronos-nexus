@@ -47,6 +47,8 @@ class FlightSimulator {
     std::map<int, Spacecraft> ships;
     std::map<int, Mission> missions;
     std::map<int, ActiveFlight> flights;
+    std::set<int> brokenShips;
+    std::set<int> destroyedShips;
 
     RouteReservations heldRoutes;
     StockReservations heldStock;
@@ -339,6 +341,13 @@ class FlightSimulator {
     }
 
     void depart(int shipId) {
+                if (!ships.at(shipId).operational) {
+            fail(
+                shipId,
+                "Spacecraft unavailable before departure"
+            );
+            return;
+        }
         auto& flight = flights.at(shipId);
 
         auto& mission =
@@ -412,6 +421,13 @@ class FlightSimulator {
             "arrived_node",
             mission.cargoAmount
         );
+                if (brokenShips.contains(shipId)) {
+            fail(
+                shipId,
+                "Spacecraft breakdown: stopped at reached planet"
+            );
+            return;
+        }
 
         if (flight.nextEdge + 1 >=
             flight.plan.path.size()) {
@@ -498,6 +514,128 @@ const Galaxy& getGalaxy() const {
 
     const StockReservations& stockReservations() const {
         return heldStock;
+    }
+        bool isDestroyed(int id) const {
+        ships.at(id);
+        return destroyedShips.contains(id);
+    }
+
+    bool isBroken(int id) const {
+        ships.at(id);
+        return brokenShips.contains(id);
+    }
+
+    std::vector<int> disableShip(int id, bool destroy) {
+        auto& ship = ships.at(id);
+
+        if (destroyedShips.contains(id)) {
+            throw std::invalid_argument(
+                "Spacecraft is already destroyed"
+            );
+        }
+
+        if (!destroy && brokenShips.contains(id)) {
+            throw std::invalid_argument(
+                "Spacecraft is already broken"
+            );
+        }
+
+        auto active = flights.find(id);
+
+        std::vector<int> affected;
+
+        if (active != flights.end()) {
+            affected.push_back(
+                active->second.plan.missionId
+            );
+        }
+
+        if (destroy) {
+            destroyedShips.insert(id);
+            brokenShips.erase(id);
+        } else {
+            brokenShips.insert(id);
+        }
+
+        ship.operational = false;
+
+        if (active == flights.end()) {
+            return affected;
+        }
+
+        if (!destroy) {
+            if (!active->second.loaded) {
+                fail(
+                    id,
+                    "Spacecraft breakdown before departure"
+                );
+            }
+
+            return affected;
+        }
+
+        auto& flight = active->second;
+        auto& mission = missions.at(
+            flight.plan.missionId
+        );
+
+        releaseRemaining(flight);
+
+        if (flight.loaded) {
+            stats.cargoWaste += mission.cargoAmount;
+        } else {
+            release(
+                heldStock,
+                std::make_pair(
+                    mission.origin,
+                    mission.cargoType
+                ),
+                mission.cargoAmount
+            );
+        }
+
+        mission.status = MissionStatus::Failed;
+        ship.availabilityTime = currentTime();
+
+        ++stats.failedMissions;
+
+        record(
+            flight,
+            "ship_destroyed",
+            mission.cargoAmount,
+            "Spacecraft destroyed; onboard cargo lost"
+        );
+
+        flights.erase(active);
+
+        return affected;
+    }
+
+    void repairShip(int id) {
+        auto& ship = ships.at(id);
+
+        if (destroyedShips.contains(id)) {
+            throw std::invalid_argument(
+                "Destroyed spacecraft cannot be repaired"
+            );
+        }
+
+        if (!brokenShips.contains(id)) {
+            throw std::invalid_argument(
+                "Spacecraft is not broken"
+            );
+        }
+
+        if (flights.contains(id)) {
+            throw std::invalid_argument(
+                "Spacecraft must reach a planet before repair"
+            );
+        }
+
+        brokenShips.erase(id);
+
+        ship.operational = true;
+        ship.availabilityTime = currentTime();
     }
 
     void addMission(const Mission& mission) {
