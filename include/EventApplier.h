@@ -194,18 +194,42 @@ private:
         return effects;
     }
 
-    EventEffects handle(const PlanetUpdateEvent&) {
-        throw std::invalid_argument(
-            "Planet update events are not implemented yet"
-        );
+       EventEffects handle(const PlanetUpdateEvent& event) {
+        if (!galaxy.hasPlanet(event.planet.id)) {
+            throw std::invalid_argument(
+                "Cannot update an unknown planet"
+            );
+        }
+
+        Galaxy::validatePlanetState(event.planet);
+
+        EventEffects effects;
+        effects.kind = "planet_updated";
+        effects.planetIds.push_back(event.planet.id);
+
+        galaxy.replacePlanetState(event.planet);
+
+        return effects;
     }
 
-    EventEffects handle(const NewPlanetEvent&) {
-        throw std::invalid_argument(
-            "New planet events are not implemented yet"
-        );
-    }
+       EventEffects handle(const NewPlanetEvent& event) {
+        if (galaxy.hasPlanet(event.planet.id)) {
+            throw std::invalid_argument(
+                "Cannot add a planet with an existing ID"
+            );
+        }
 
+        Galaxy::validatePlanetState(event.planet);
+
+        EventEffects effects;
+        effects.kind = "planet_added";
+        effects.planetIds.push_back(event.planet.id);
+        effects.graphStructureChanged = true;
+
+        galaxy.addPlanet(event.planet);
+
+        return effects;
+    }
     EventEffects handle(const NewMissionEvent&) {
         throw std::invalid_argument(
             "New mission events are not implemented yet"
