@@ -380,6 +380,28 @@ endif()
         NAME ShipEventTests
         COMMAND ship_event_tests
     )
+        add_executable(plan_dependency_tests
+        tests/PlanDependencyTests.cpp
+    )
+
+    target_link_libraries(plan_dependency_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(plan_dependency_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(plan_dependency_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME PlanDependencyTests
+        COMMAND plan_dependency_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
