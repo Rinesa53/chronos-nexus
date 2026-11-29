@@ -468,6 +468,28 @@ endif()
         NAME AutomaticRepairTests
         COMMAND automatic_repair_tests
     )
+        add_executable(in_transit_repair_tests
+        tests/InTransitRepairTests.cpp
+    )
+
+    target_link_libraries(in_transit_repair_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(in_transit_repair_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(in_transit_repair_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME InTransitRepairTests
+        COMMAND in_transit_repair_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
