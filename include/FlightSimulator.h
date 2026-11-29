@@ -15,6 +15,7 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+#include <optional>
 
 namespace chronos {
 
@@ -819,6 +820,25 @@ const Galaxy& getGalaxy() const {
 
         const PlanDependencyIndex& planDependencies() const {
         return dependencies;
+    }
+        std::optional<double> nextFlightEventTime() {
+        while (!events.empty()) {
+            const auto& event = events.top();
+
+            auto active = flights.find(event.shipId);
+
+            if (
+                active == flights.end()
+                || active->second.token != event.token
+            ) {
+                events.pop();
+                continue;
+            }
+
+            return event.time;
+        }
+
+        return std::nullopt;
     }
         bool requestInTransitRepair(
         int missionId,

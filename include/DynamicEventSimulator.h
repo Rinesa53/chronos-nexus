@@ -12,6 +12,7 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+#include <optional>
 
 namespace chronos {
 
@@ -92,6 +93,23 @@ public:
     }
     const std::vector<WaitingRepairReport>& repairHistory() const {
         return repairRecords;
+    }
+        ConstructionSimulator& getConstruction() {
+        return construction;
+    }
+
+    const ConstructionSimulator& getConstruction() const {
+        return construction;
+    }
+
+    std::optional<double> nextDynamicEventTime() const {
+        ensureClockOrder();
+
+        if (events.empty()) {
+            return std::nullopt;
+        }
+
+        return events.top().event.time;
     }
     void schedule(DynamicEvent event) {
         ensureClockOrder();

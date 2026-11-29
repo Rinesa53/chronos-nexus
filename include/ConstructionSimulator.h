@@ -15,6 +15,7 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+#include <optional>
 
 namespace chronos {
 
@@ -189,6 +190,15 @@ const FlightSimulator& getFlights() const {
         return jobs.at(id);
     }
 
+        std::optional<double> nextConstructionEventTime() const {
+        ensureClockOrder();
+
+        if (events.empty()) {
+            return std::nullopt;
+        }
+
+        return events.top().time;
+    }
     void startPlan(
         const std::vector<Facility>& catalog,
         const InfrastructurePlan& plan
