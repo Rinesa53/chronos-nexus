@@ -336,6 +336,28 @@ endif()
         NAME DynamicEventTests
         COMMAND dynamic_event_tests
     )
+        add_executable(planet_event_tests
+        tests/PlanetEventTests.cpp
+    )
+
+    target_link_libraries(planet_event_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(planet_event_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(planet_event_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME PlanetEventTests
+        COMMAND planet_event_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
