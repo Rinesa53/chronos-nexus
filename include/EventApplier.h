@@ -12,6 +12,7 @@ namespace chronos {
 class EventApplier {
 private:
     Galaxy& galaxy;
+    FlightSimulator& flights;
 
     static EventEffects routeEffects(
         const std::string& kind,
@@ -230,15 +231,46 @@ private:
 
         return effects;
     }
-    EventEffects handle(const NewMissionEvent&) {
-        throw std::invalid_argument(
-            "New mission events are not implemented yet"
-        );
-    }
+       EventEffects handle(const NewMissionEvent& event) {
+        event.mission.validate(galaxy);
 
+        if (event.mission.status != MissionStatus::Pending) {
+            throw std::invalid_argument(
+                "A new mission must have Pending status"
+            );
+        }
+
+        if (event.mission.deadline < flights.currentTime()) {
+            throw std::invalid_argument(
+                "A new mission cannot have a deadline in the past"
+            );
+        }
+
+        EventEffects effects;
+        effects.kind = "mission_added";
+        effects.missionIds.push_back(event.mission.id);
+
+        effects.planetIds.push_back(
+            event.mission.origin
+        );
+
+        if (
+            event.mission.destination
+            != event.mission.origin
+        ) {
+            effects.planetIds.push_back(
+                event.mission.destination
+            );
+        }
+
+        flights.addMission(event.mission);
+
+        return effects;
+    }
 public:
-    explicit EventApplier(FlightSimulator& flights)
-        : galaxy(flights.getGalaxy()) {
+        explicit EventApplier(FlightSimulator& simulator)
+        : galaxy(simulator.getGalaxy()),
+          flights(simulator) {
     }
 
     EventEffects apply(const DynamicEventPayload& payload) {
