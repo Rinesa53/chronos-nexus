@@ -88,6 +88,36 @@ private:
         );
     }
 
+        EventEffects handle(const ResourceStockChangeEvent&) {
+        throw std::invalid_argument(
+            "Resource stock events are not implemented yet"
+        );
+    }
+
+    EventEffects handle(const ResourceRateChangeEvent&) {
+        throw std::invalid_argument(
+            "Resource rate events are not implemented yet"
+        );
+    }
+
+    EventEffects handle(const PlanetUpdateEvent&) {
+        throw std::invalid_argument(
+            "Planet update events are not implemented yet"
+        );
+    }
+
+    EventEffects handle(const NewPlanetEvent&) {
+        throw std::invalid_argument(
+            "New planet events are not implemented yet"
+        );
+    }
+
+    EventEffects handle(const NewMissionEvent&) {
+        throw std::invalid_argument(
+            "New mission events are not implemented yet"
+        );
+    }
+    
 public:
     explicit EventApplier(FlightSimulator& flights)
         : galaxy(flights.getGalaxy()) {

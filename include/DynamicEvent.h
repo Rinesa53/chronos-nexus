@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Mission.h"
+#include "Planet.h"
 #include "Route.h"
 
 #include <cstddef>
@@ -10,34 +12,60 @@
 
 namespace chronos {
 
-// Block or reopen an existing directed route.
 struct RouteAvailabilityEvent {
     int from = 0;
     int to = 0;
     bool available = false;
 };
 
-// Collapse an existing route marked as a wormhole.
 struct WormholeCollapseEvent {
     int from = 0;
     int to = 0;
 };
 
-// Replace the parameters of an existing directed route.
 struct RouteUpdateEvent {
     Route route{};
 };
 
-// Add a new directed route.
 struct NewRouteEvent {
     Route route{};
+};
+
+struct ResourceStockChangeEvent {
+    int planetId = 0;
+    std::string resource;
+    double amountChange = 0.0;
+};
+
+struct ResourceRateChangeEvent {
+    int planetId = 0;
+    std::string resource;
+    double productionPerDay = 0.0;
+    double consumptionPerDay = 0.0;
+};
+
+struct PlanetUpdateEvent {
+    Planet planet{};
+};
+
+struct NewPlanetEvent {
+    Planet planet{};
+};
+
+struct NewMissionEvent {
+    Mission mission{};
 };
 
 using DynamicEventPayload = std::variant<
     RouteAvailabilityEvent,
     WormholeCollapseEvent,
     RouteUpdateEvent,
-    NewRouteEvent
+    NewRouteEvent,
+    ResourceStockChangeEvent,
+    ResourceRateChangeEvent,
+    PlanetUpdateEvent,
+    NewPlanetEvent,
+    NewMissionEvent
 >;
 
 struct DynamicEvent {
@@ -48,7 +76,6 @@ struct DynamicEvent {
     DynamicEventPayload payload = RouteAvailabilityEvent{};
 };
 
-// Describe which entities were affected by an applied event.
 struct EventEffects {
     std::string kind;
 
@@ -60,7 +87,6 @@ struct EventEffects {
     bool graphStructureChanged = false;
 };
 
-// Store the outcome of an attempted event application.
 struct DynamicEventRecord {
     int id = 0;
     double time = 0.0;
