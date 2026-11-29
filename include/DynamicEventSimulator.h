@@ -2,6 +2,7 @@
 
 #include "ConstructionSimulator.h"
 #include "EventApplier.h"
+#include "WaitingPlanRepairer.h"
 
 #include <cmath>
 #include <cstddef>
@@ -33,6 +34,8 @@ private:
 
     ConstructionSimulator& construction;
     EventApplier applier;
+    WaitingPlanRepairer repairer;
+    std::vector<WaitingRepairReport> repairRecords;
 
     std::priority_queue<
         QueuedEvent,
@@ -59,11 +62,13 @@ private:
     }
 
 public:
-    explicit DynamicEventSimulator(
-        ConstructionSimulator& constructionSimulator
+       explicit DynamicEventSimulator(
+        ConstructionSimulator& simulation,
+        const SchedulerConfig& config = SchedulerConfig{}
     )
-        : construction(constructionSimulator),
-          applier(constructionSimulator.getFlights()) {
+        : construction(simulation),
+          applier(simulation.getFlights()),
+          repairer(simulation.getFlights(), config) {
     }
 
     DynamicEventSimulator(
@@ -85,7 +90,9 @@ public:
     const std::vector<DynamicEventRecord>& history() const {
         return records;
     }
-
+    const std::vector<WaitingRepairReport>& repairHistory() const {
+        return repairRecords;
+    }
     void schedule(DynamicEvent event) {
         ensureClockOrder();
 
@@ -171,6 +178,9 @@ public:
             }
 
             records.push_back(std::move(record));
+                        repairRecords.push_back(
+                repairer.repair(records.back())
+            );
         }
 
         construction.advanceTo(targetTime);
