@@ -4,6 +4,7 @@
 #include "ResourceSimulator.h"
 #include "PlanDependencyIndex.h"
 
+#include "ConstrainedRouter.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -23,6 +24,9 @@ class FlightSimulator {
         std::size_t token = 0;
         std::size_t nextEdge = 0;
         bool loaded = false;
+        bool repairRequested = false;
+        double traversedLoss = 0;
+        SchedulerConfig repairConfig;
     };
 
     struct Event {
@@ -270,6 +274,169 @@ class FlightSimulator {
         flights.erase(shipId);
     }
 
+        bool rerouteLoadedFlight(int shipId) {
+        auto& flight = flights.at(shipId);
+        auto& ship = ships.at(shipId);
+
+        const auto& mission = missions.at(
+            flight.plan.missionId
+        );
+
+        flight.repairRequested = false;
+
+        const auto& config = flight.repairConfig;
+
+        const double minimum = std::max(
+            flight.plan.minimumReliability,
+            config.minimumReliability
+        );
+
+        double remainingMinimum = 0;
+
+        if (minimum > 0) {
+            const double requiredLog =
+                std::log(minimum) + flight.traversedLoss;
+
+            if (
+                ship.reliability <= 0
+                || requiredLog > std::log(ship.reliability)
+            ) {
+                ++stats.reroutesFailed;
+
+                fail(
+                    shipId,
+                    "Remaining reliability cannot meet mission threshold"
+                );
+
+                return false;
+            }
+
+            remainingMinimum = std::exp(requiredLog);
+        }
+
+        if (currentTime() > mission.deadline) {
+            ++stats.reroutesFailed;
+
+            fail(
+                shipId,
+                "Deadline passed before in-transit repair"
+            );
+
+            return false;
+        }
+
+        // Exclude this flight's remaining old reservations.
+        auto routeCopy = heldRoutes;
+
+        for (
+            std::size_t i = flight.nextEdge;
+            i + 1 < flight.plan.path.size();
+            ++i
+        ) {
+            release(
+                routeCopy,
+                std::make_pair(
+                    flight.plan.path[i],
+                    flight.plan.path[i + 1]
+                ),
+                mission.cargoAmount
+            );
+        }
+
+        ConstrainedRouteRequest request;
+        request.origin = ship.currentLocation;
+        request.destination = mission.destination;
+        request.cargoAmount = mission.cargoAmount;
+        request.timeLimit = mission.deadline - currentTime();
+        request.minimumReliability = remainingMinimum;
+        request.weights = config.weights;
+        request.reservedCargo = &routeCopy;
+
+        request.maxStates = config.routing.maxStates;
+
+        request.maxLabelsPerNode =
+            config.routing.maxLabelsPerNode;
+
+        request.maxLabelsCreated =
+            config.routing.maxLabelsCreated;
+
+        auto result = ConstrainedRouter::find(
+            galaxy,
+            ship,
+            request
+        );
+
+        if (result.budgetExhausted) {
+            ++stats.rerouteBudgetExhaustions;
+        }
+
+        if (!result.path.found) {
+            ++stats.reroutesFailed;
+
+            fail(
+                shipId,
+                (result.budgetExhausted || result.labelsPruned)
+                    ? "No feasible reroute found within search limits"
+                    : "No feasible remaining route"
+            );
+
+            return false;
+        }
+
+        const double arrival =
+            currentTime() + result.path.totalTime;
+
+        if (!std::isfinite(arrival)) {
+            ++stats.reroutesFailed;
+
+            fail(
+                shipId,
+                "In-transit repair arrival overflow"
+            );
+
+            return false;
+        }
+
+        for (
+            std::size_t i = 1;
+            i < result.path.path.size();
+            ++i
+        ) {
+            routeCopy[{
+                result.path.path[i - 1],
+                result.path.path[i]
+            }] += mission.cargoAmount;
+        }
+
+        auto dependencyCopy = dependencies;
+
+        dependencyCopy.track(
+            mission.id,
+            shipId,
+            result.path.path
+        );
+
+        heldRoutes.swap(routeCopy);
+        dependencies = std::move(dependencyCopy);
+
+        flight.plan.path = std::move(result.path.path);
+        flight.nextEdge = 0;
+        flight.plan.arrivalTime = arrival;
+        flight.plan.minimumReliability = minimum;
+
+        ship.availabilityTime = arrival;
+
+        ++stats.reroutesSucceeded;
+
+        record(
+            flight,
+            "rerouted",
+            mission.cargoAmount,
+            "Remaining route replaced without loading cargo again"
+        );
+
+        return true;
+    }
     void startEdge(int shipId) {
         auto& flight = flights.at(shipId);
         auto& ship = ships.at(shipId);
@@ -319,7 +486,7 @@ class FlightSimulator {
             0.0,
             ship.currentFuel - route.fuelCost
         );
-
+        flight.traversedLoss -= std::log(route.reliability);
         ++stats.edgesEntered;
 
         stats.fuelConsumed += route.fuelCost;
@@ -399,12 +566,13 @@ class FlightSimulator {
         startEdge(shipId);
     }
 
-    void arrive(int shipId) {
+       void arrive(int shipId) {
         auto& flight = flights.at(shipId);
         auto& ship = ships.at(shipId);
 
-        auto& mission =
-            missions.at(flight.plan.missionId);
+        auto& mission = missions.at(
+            flight.plan.missionId
+        );
 
         int from = flight.plan.path[flight.nextEdge];
         int to = flight.plan.path[flight.nextEdge + 1];
@@ -423,21 +591,29 @@ class FlightSimulator {
             "arrived_node",
             mission.cargoAmount
         );
-                if (brokenShips.contains(shipId)) {
+
+        if (brokenShips.contains(shipId)) {
             fail(
                 shipId,
                 "Spacecraft breakdown: stopped at reached planet"
             );
+
             return;
         }
 
-        if (flight.nextEdge + 1 >=
-            flight.plan.path.size()) {
+        if (
+            flight.nextEdge + 1
+            >= flight.plan.path.size()
+        ) {
             deliver(shipId);
         } else if (
             currentTime() > mission.deadline + 1e-9
         ) {
             fail(shipId, "Mission deadline passed");
+        } else if (flight.repairRequested) {
+            if (rerouteLoadedFlight(shipId)) {
+                startEdge(shipId);
+            }
         } else {
             startEdge(shipId);
         }
@@ -643,6 +819,58 @@ const Galaxy& getGalaxy() const {
 
         const PlanDependencyIndex& planDependencies() const {
         return dependencies;
+    }
+        bool requestInTransitRepair(
+        int missionId,
+        const SchedulerConfig& config = SchedulerConfig{}
+    ) {
+        auto active = std::find_if(
+            flights.begin(),
+            flights.end(),
+            [missionId](const auto& entry) {
+                return entry.second.plan.missionId == missionId;
+            }
+        );
+
+        if (
+            active == flights.end()
+            || !active->second.loaded
+        ) {
+            return false;
+        }
+
+        (void)MissionScheduler::plan(
+            galaxy,
+            {},
+            {},
+            currentTime(),
+            config
+        );
+
+        if (
+            config.routing.maxStates == 0
+            || config.routing.maxLabelsPerNode == 0
+            || config.routing.maxLabelsCreated == 0
+        ) {
+            throw std::invalid_argument(
+                "Invalid in-transit repair search limits"
+            );
+        }
+
+        auto& flight = active->second;
+
+        if (!flight.repairRequested) {
+            ++stats.rerouteRequests;
+        }
+
+        flight.repairConfig = config;
+
+        flight.repairConfig.routing.reservedCargo =
+            nullptr;
+
+        flight.repairRequested = true;
+
+        return true;
     }
         bool hasWaitingPlan(int missionId) const {
         auto active = std::find_if(
