@@ -18,6 +18,7 @@ struct WaitingRepairReport {
     std::size_t reassigned = 0;
     std::size_t pending = 0;
     std::size_t skipped = 0;
+    std::size_t deferred = 0;
 
     std::vector<std::pair<int, std::string>> errors;
 };
@@ -34,10 +35,8 @@ public:
     )
         : flights(simulator),
           config(configuration) {
-        // Use reservations from the live simulator during repair.
         config.routing.reservedCargo = nullptr;
 
-        // Validate the configuration before processing any event.
         (void)MissionScheduler::plan(
             flights.getGalaxy(),
             {},
@@ -57,21 +56,29 @@ public:
             return report;
         }
 
-        // Copy IDs because repairs modify the dependency index.
         const auto affected =
             flights.planDependencies().affected(event);
 
         report.candidates = affected.size();
 
         for (int missionId : affected) {
-            if (!flights.hasWaitingPlan(missionId)) {
-                ++report.skipped;
-                continue;
-            }
-
-            ++report.attempted;
-
             try {
+                if (!flights.hasWaitingPlan(missionId)) {
+                    if (
+                        flights.requestInTransitRepair(
+                            missionId,
+                            config
+                        )
+                    ) {
+                        ++report.deferred;
+                    }
+
+                    ++report.skipped;
+                    continue;
+                }
+
+                ++report.attempted;
+
                 if (
                     flights.repairWaitingPlan(
                         missionId,
