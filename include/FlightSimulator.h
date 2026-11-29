@@ -2,6 +2,7 @@
 
 #include "FlightPlanValidator.h"
 #include "ResourceSimulator.h"
+#include "PlanDependencyIndex.h"
 
 #include <algorithm>
 #include <cmath>
@@ -50,6 +51,7 @@ class FlightSimulator {
     std::set<int> brokenShips;
     std::set<int> destroyedShips;
 
+    PlanDependencyIndex dependencies;
     RouteReservations heldRoutes;
     StockReservations heldStock;
 
@@ -218,7 +220,7 @@ class FlightSimulator {
             mission.cargoAmount,
             reason
         );
-
+ dependencies.erase(flight.plan.missionId);
         flights.erase(shipId);
     }
 
@@ -264,7 +266,7 @@ class FlightSimulator {
                 ? ""
                 : "Late arrival or insufficient destination storage"
         );
-
+        dependencies.erase(flight.plan.missionId);
         flights.erase(shipId);
     }
 
@@ -606,6 +608,7 @@ const Galaxy& getGalaxy() const {
             "Spacecraft destroyed; onboard cargo lost"
         );
 
+                dependencies.erase(flight.plan.missionId);
         flights.erase(active);
 
         return affected;
@@ -638,6 +641,9 @@ const Galaxy& getGalaxy() const {
         ship.availabilityTime = currentTime();
     }
 
+        const PlanDependencyIndex& planDependencies() const {
+        return dependencies;
+    }
     void addMission(const Mission& mission) {
         mission.validate(galaxy);
 
@@ -705,6 +711,7 @@ const Galaxy& getGalaxy() const {
 
         auto routeCopy = heldRoutes;
         auto stockCopy = heldStock;
+        auto dependencyCopy = dependencies;
 
         std::set<int> shipIds;
         std::set<int> missionIds;
@@ -751,11 +758,17 @@ const Galaxy& getGalaxy() const {
                 }] += mission.cargoAmount;
             }
 
+                        dependencyCopy.track(
+                mission.id,
+                ship.id,
+                flight.path
+            );
             checked.push_back(std::move(flight));
         }
 
         heldRoutes.swap(routeCopy);
         heldStock.swap(stockCopy);
+                dependencies = std::move(dependencyCopy);
 
         for (auto& planEntry : checked) {
             int shipId = planEntry.spacecraftId;
