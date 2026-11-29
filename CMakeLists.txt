@@ -490,6 +490,28 @@ endif()
         NAME InTransitRepairTests
         COMMAND in_transit_repair_tests
     )
+        add_executable(mission_coordinator_tests
+        tests/MissionCoordinatorTests.cpp
+    )
+
+    target_link_libraries(mission_coordinator_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(mission_coordinator_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(mission_coordinator_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME MissionCoordinatorTests
+        COMMAND mission_coordinator_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
