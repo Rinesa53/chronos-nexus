@@ -402,6 +402,28 @@ endif()
         NAME PlanDependencyTests
         COMMAND plan_dependency_tests
     )
+        add_executable(plan_tracking_tests
+        tests/PlanTrackingTests.cpp
+    )
+
+    target_link_libraries(plan_tracking_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(plan_tracking_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(plan_tracking_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME PlanTrackingTests
+        COMMAND plan_tracking_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
