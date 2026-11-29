@@ -512,6 +512,28 @@ endif()
         NAME MissionCoordinatorTests
         COMMAND mission_coordinator_tests
     )
+        add_executable(civilization_simulation_tests
+        tests/CivilizationSimulationTests.cpp
+    )
+
+    target_link_libraries(civilization_simulation_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(civilization_simulation_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(civilization_simulation_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME CivilizationSimulationTests
+        COMMAND civilization_simulation_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
