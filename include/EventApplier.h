@@ -267,6 +267,50 @@ private:
 
         return effects;
     }
+        EventEffects handle(const ShipBreakdownEvent& event) {
+        EventEffects effects;
+        effects.kind = "ship_broken";
+
+        effects.spacecraftIds.push_back(
+            event.spacecraftId
+        );
+
+        effects.missionIds = flights.disableShip(
+            event.spacecraftId,
+            false
+        );
+
+        return effects;
+    }
+
+    EventEffects handle(const ShipDestroyedEvent& event) {
+        EventEffects effects;
+        effects.kind = "ship_destroyed";
+
+        effects.spacecraftIds.push_back(
+            event.spacecraftId
+        );
+
+        effects.missionIds = flights.disableShip(
+            event.spacecraftId,
+            true
+        );
+
+        return effects;
+    }
+
+    EventEffects handle(const ShipRepairedEvent& event) {
+        EventEffects effects;
+        effects.kind = "ship_repaired";
+
+        effects.spacecraftIds.push_back(
+            event.spacecraftId
+        );
+
+        flights.repairShip(event.spacecraftId);
+
+        return effects;
+    }
 public:
         explicit EventApplier(FlightSimulator& simulator)
         : galaxy(simulator.getGalaxy()),

@@ -55,6 +55,17 @@ struct NewPlanetEvent {
 struct NewMissionEvent {
     Mission mission{};
 };
+struct ShipBreakdownEvent {
+    int spacecraftId = 0;
+};
+
+struct ShipDestroyedEvent {
+    int spacecraftId = 0;
+};
+
+struct ShipRepairedEvent {
+    int spacecraftId = 0;
+};
 
 using DynamicEventPayload = std::variant<
     RouteAvailabilityEvent,
@@ -65,7 +76,10 @@ using DynamicEventPayload = std::variant<
     ResourceRateChangeEvent,
     PlanetUpdateEvent,
     NewPlanetEvent,
-    NewMissionEvent
+    NewMissionEvent,
+    ShipBreakdownEvent,
+    ShipDestroyedEvent,
+    ShipRepairedEvent
 >;
 
 struct DynamicEvent {
