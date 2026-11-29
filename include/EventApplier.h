@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cmath>
 #include "DynamicEvent.h"
 #include "FlightSimulator.h"
 
@@ -88,16 +89,109 @@ private:
         );
     }
 
-        EventEffects handle(const ResourceStockChangeEvent&) {
-        throw std::invalid_argument(
-            "Resource stock events are not implemented yet"
-        );
-    }
+          EventEffects handle(const ResourceStockChangeEvent& event) {
+        if (event.resource.empty()) {
+            throw std::invalid_argument(
+                "Resource name must not be empty"
+            );
+        }
 
-    EventEffects handle(const ResourceRateChangeEvent&) {
-        throw std::invalid_argument(
-            "Resource rate events are not implemented yet"
+        if (!std::isfinite(event.amountChange)) {
+            throw std::invalid_argument(
+                "Resource stock change must be finite"
+            );
+        }
+
+        // Work on a copy until all checks succeed.
+        Planet updated = galaxy.getPlanet(event.planetId);
+
+        Galaxy::validatePlanetState(updated);
+
+        const auto stockIt = updated.resources.find(
+            event.resource
         );
+
+        const double currentStock =
+            stockIt == updated.resources.end()
+                ? 0.0
+                : stockIt->second;
+
+        const double newStock =
+            currentStock + event.amountChange;
+
+        if (!std::isfinite(newStock)) {
+            throw std::overflow_error(
+                "Resource stock overflow"
+            );
+        }
+
+        if (newStock < 0.0) {
+            throw std::invalid_argument(
+                "Resource stock cannot become negative"
+            );
+        }
+
+        const auto capacityIt = updated.storageCapacity.find(
+            event.resource
+        );
+
+        const double capacity =
+            capacityIt == updated.storageCapacity.end()
+                ? 0.0
+                : capacityIt->second;
+
+        if (newStock > capacity) {
+            throw std::invalid_argument(
+                "Resource stock exceeds storage capacity"
+            );
+        }
+
+        updated.resources[event.resource] = newStock;
+
+        EventEffects effects;
+        effects.kind = "resource_stock_changed";
+        effects.planetIds.push_back(event.planetId);
+
+        galaxy.replacePlanetState(std::move(updated));
+
+        return effects;
+    }
+       EventEffects handle(const ResourceRateChangeEvent& event) {
+        if (event.resource.empty()) {
+            throw std::invalid_argument(
+                "Resource name must not be empty"
+            );
+        }
+
+        if (
+            !std::isfinite(event.productionPerDay)
+            || !std::isfinite(event.consumptionPerDay)
+            || event.productionPerDay < 0.0
+            || event.consumptionPerDay < 0.0
+        ) {
+            throw std::invalid_argument(
+                "Resource rates must be finite and nonnegative"
+            );
+        }
+
+        // Work on a copy until all checks succeed.
+        Planet updated = galaxy.getPlanet(event.planetId);
+
+        Galaxy::validatePlanetState(updated);
+
+        updated.production[event.resource] =
+            event.productionPerDay;
+
+        updated.consumption[event.resource] =
+            event.consumptionPerDay;
+
+        EventEffects effects;
+        effects.kind = "resource_rates_changed";
+        effects.planetIds.push_back(event.planetId);
+
+        galaxy.replacePlanetState(std::move(updated));
+
+        return effects;
     }
 
     EventEffects handle(const PlanetUpdateEvent&) {
@@ -117,7 +211,7 @@ private:
             "New mission events are not implemented yet"
         );
     }
-    
+
 public:
     explicit EventApplier(FlightSimulator& flights)
         : galaxy(flights.getGalaxy()) {
