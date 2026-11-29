@@ -644,6 +644,160 @@ const Galaxy& getGalaxy() const {
         const PlanDependencyIndex& planDependencies() const {
         return dependencies;
     }
+        bool repairWaitingPlan(
+        int missionId,
+        const SchedulerConfig& config = SchedulerConfig{}
+    ) {
+        missions.at(missionId);
+
+        auto active = std::find_if(
+            flights.begin(),
+            flights.end(),
+            [missionId](const auto& entry) {
+                return entry.second.plan.missionId == missionId;
+            }
+        );
+
+        if (
+            active == flights.end()
+            || active->second.loaded
+        ) {
+            return false;
+        }
+
+        auto& oldFlight = active->second;
+        const int shipId = oldFlight.plan.spacecraftId;
+
+        Spacecraft candidateShip = ships.at(shipId);
+
+        candidateShip.availabilityTime = std::max(
+            currentTime(),
+            oldFlight.plan.departureTime
+        );
+
+        Mission candidateMission = missions.at(missionId);
+        candidateMission.status = MissionStatus::Pending;
+
+        // Exclude this plan's old route reservations.
+        auto routeCopy = heldRoutes;
+
+        for (
+            std::size_t i = oldFlight.nextEdge;
+            i + 1 < oldFlight.plan.path.size();
+            ++i
+        ) {
+            release(
+                routeCopy,
+                std::make_pair(
+                    oldFlight.plan.path[i],
+                    oldFlight.plan.path[i + 1]
+                ),
+                candidateMission.cargoAmount
+            );
+        }
+
+        if (
+            !std::isfinite(config.minimumReliability)
+            || config.minimumReliability < 0.0
+            || config.minimumReliability > 1.0
+        ) {
+            throw std::invalid_argument(
+                "Invalid repair reliability threshold"
+            );
+        }
+
+        SchedulerConfig repairConfig = config;
+
+        // Preserve the old plan's minimum reliability.
+        repairConfig.minimumReliability = std::max(
+            config.minimumReliability,
+            oldFlight.plan.minimumReliability
+        );
+
+        repairConfig.routing.reservedCargo = &routeCopy;
+
+        // Plan before modifying the existing assignment.
+        auto replacement = MissionScheduler::plan(
+            galaxy,
+            {candidateShip},
+            {candidateMission},
+            currentTime(),
+            repairConfig
+        );
+
+        const auto key = std::make_pair(
+            candidateMission.origin,
+            candidateMission.cargoType
+        );
+
+        auto reservation = heldStock.find(key);
+
+        const double held =
+            reservation == heldStock.end()
+                ? 0.0
+                : reservation->second;
+
+        const double otherHeld = std::max(
+            0.0,
+            held - candidateMission.cargoAmount
+        );
+
+        const auto& resources = galaxy.getPlanet(
+            candidateMission.origin
+        ).resources;
+
+        auto stock = resources.find(
+            candidateMission.cargoType
+        );
+
+        const double available =
+            stock == resources.end()
+                ? 0.0
+                : stock->second;
+
+        if (
+            available
+            < otherHeld + candidateMission.cargoAmount
+        ) {
+            replacement.assignments.clear();
+        }
+
+        record(
+            oldFlight,
+            "waiting_plan_cancelled",
+            0,
+            "Reconsidered before loading cargo"
+        );
+
+        releaseRemaining(oldFlight);
+
+        release(
+            heldStock,
+            key,
+            candidateMission.cargoAmount
+        );
+
+        dependencies.erase(missionId);
+
+        missions.at(missionId).status =
+            MissionStatus::Pending;
+
+        ships.at(shipId).availabilityTime =
+            candidateShip.availabilityTime;
+
+        flights.erase(active);
+
+        if (replacement.assignments.empty()) {
+            return false;
+        }
+
+        acceptPlan(
+            replacement,
+            repairConfig.minimumReliability
+        );
+
+        return true;
+    }
     void addMission(const Mission& mission) {
         mission.validate(galaxy);
 
