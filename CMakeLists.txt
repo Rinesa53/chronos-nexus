@@ -358,6 +358,28 @@ endif()
         NAME PlanetEventTests
         COMMAND planet_event_tests
     )
+        add_executable(ship_event_tests
+        tests/ShipEventTests.cpp
+    )
+
+    target_link_libraries(ship_event_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(ship_event_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(ship_event_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME ShipEventTests
+        COMMAND ship_event_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
