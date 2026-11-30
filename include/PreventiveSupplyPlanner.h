@@ -31,6 +31,7 @@ struct SupplyRequest {
 
     std::size_t maxCandidateChecks = 1000;
     std::size_t maxCargoRepairs = 3;
+        bool creditPendingIncoming = true;
 };
 
 struct SupplyProposal {
@@ -189,8 +190,14 @@ public:
                 continue;
             }
 
-            if (mission.destination == request.destination &&
-                mission.deadline <= deadline) {
+                        if (
+                mission.destination == request.destination
+                && mission.deadline <= deadline
+                && (
+                    mission.status != MissionStatus::Pending
+                    || request.creditPendingIncoming
+                )
+            ) {
                 incoming += mission.cargoAmount;
             }
 

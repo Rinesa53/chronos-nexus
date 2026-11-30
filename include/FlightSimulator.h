@@ -1085,6 +1085,15 @@ const Galaxy& getGalaxy() const {
         return result;
     }
 
+        std::vector<Mission> missionSnapshot() const {
+        std::vector<Mission> result;
+
+        for (const auto& entry : missions) {
+            result.push_back(entry.second);
+        }
+
+        return result;
+    }
     std::vector<Mission> pendingMissions() const {
         std::vector<Mission> result;
 
