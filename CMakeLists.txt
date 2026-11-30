@@ -534,6 +534,28 @@ endif()
         NAME CivilizationSimulationTests
         COMMAND civilization_simulation_tests
     )
+        add_executable(supply_source_tests
+        tests/SupplySourceTests.cpp
+    )
+
+    target_link_libraries(supply_source_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(supply_source_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(supply_source_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME SupplySourceTests
+        COMMAND supply_source_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
