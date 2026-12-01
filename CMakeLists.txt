@@ -556,6 +556,28 @@ endif()
         NAME SupplySourceTests
         COMMAND supply_source_tests
     )
+        add_executable(preventive_coordinator_tests
+        tests/PreventiveCoordinatorTests.cpp
+    )
+
+    target_link_libraries(preventive_coordinator_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(preventive_coordinator_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(preventive_coordinator_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME PreventiveCoordinatorTests
+        COMMAND preventive_coordinator_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
