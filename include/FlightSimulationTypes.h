@@ -27,6 +27,8 @@ struct FlightStatistics {
     std::size_t completedMissions = 0;
     std::size_t failedMissions = 0;
     std::size_t edgesEntered = 0;
+    std::size_t randomRouteFailures = 0;
+    std::size_t randomSpacecraftFailures = 0;
     std::size_t rerouteRequests = 0;
     std::size_t reroutesSucceeded = 0;
     std::size_t reroutesFailed = 0;
