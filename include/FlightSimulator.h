@@ -3,6 +3,8 @@
 #include "FlightPlanValidator.h"
 #include "ResourceSimulator.h"
 #include "PlanDependencyIndex.h"
+#include "FlightExecutionOptions.h"
+#include "UncertaintyModel.h"
 
 #include "ConstrainedRouter.h"
 #include <algorithm>
@@ -25,6 +27,7 @@ class FlightSimulator {
         std::size_t token = 0;
         std::size_t nextEdge = 0;
         bool loaded = false;
+        bool edgeFailurePending = false;
         bool repairRequested = false;
         double traversedLoss = 0;
         SchedulerConfig repairConfig;
@@ -49,6 +52,8 @@ class FlightSimulator {
 
     Galaxy& galaxy;
     ResourceSimulator clock;
+     FlightExecutionOptions execution;
+    UncertaintyModel uncertainty;
 
     std::map<int, Spacecraft> ships;
     std::map<int, Mission> missions;
@@ -438,15 +443,18 @@ class FlightSimulator {
 
         return true;
     }
-    void startEdge(int shipId) {
+       void startEdge(int shipId) {
         auto& flight = flights.at(shipId);
         auto& ship = ships.at(shipId);
 
-        auto& mission =
-            missions.at(flight.plan.missionId);
+        auto& mission = missions.at(
+            flight.plan.missionId
+        );
 
-        if (flight.nextEdge + 1 >=
-            flight.plan.path.size()) {
+        if (
+            flight.nextEdge + 1
+            >= flight.plan.path.size()
+        ) {
             deliver(shipId);
             return;
         }
@@ -455,26 +463,26 @@ class FlightSimulator {
         int to = flight.plan.path[flight.nextEdge + 1];
 
         const Route& route = FlightPlanValidator::edge(
-            galaxy, from, to
+            galaxy,
+            from,
+            to
         );
 
         auto reserved = heldRoutes.find({from, to});
 
         double used =
             reserved == heldRoutes.end()
-                ? 0.0
+                ? 0
                 : reserved->second;
 
-        double duration = route.travelTime / ship.speed;
-        double arrival = currentTime() + duration;
-
-        if (ship.currentLocation != from ||
-            !route.available ||
-            route.reliability == 0.0 ||
-            used > route.capacity ||
-            mission.cargoAmount > route.capacity ||
-            ship.currentFuel < route.fuelCost ||
-            !std::isfinite(arrival)) {
+        if (
+            ship.currentLocation != from
+            || !route.available
+            || route.reliability == 0
+            || used > route.capacity
+            || mission.cargoAmount > route.capacity
+            || ship.currentFuel < route.fuelCost
+        ) {
             fail(
                 shipId,
                 "Next edge is no longer feasible"
@@ -483,11 +491,48 @@ class FlightSimulator {
             return;
         }
 
+        double duration = route.travelTime / ship.speed;
+        bool routeFailed = false;
+
+        if (execution.stochastic) {
+            try {
+                auto sample = uncertainty.sampleRoute(
+                    route,
+                    ship.speed
+                );
+
+                duration = sample.duration;
+                routeFailed = sample.routeFailed;
+            } catch (const std::overflow_error&) {
+                fail(
+                    shipId,
+                    "Sampled travel duration overflow"
+                );
+
+                return;
+            }
+        }
+
+        double arrival = currentTime() + duration;
+
+        if (
+            !std::isfinite(duration)
+            || !std::isfinite(arrival)
+        ) {
+            fail(shipId, "Travel arrival overflow");
+            return;
+        }
+
+        flight.edgeFailurePending = routeFailed;
+
         ship.currentFuel = std::max(
             0.0,
             ship.currentFuel - route.fuelCost
         );
-        flight.traversedLoss -= std::log(route.reliability);
+
+        flight.traversedLoss -=
+            std::log(route.reliability);
+
         ++stats.edgesEntered;
 
         stats.fuelConsumed += route.fuelCost;
@@ -502,9 +547,11 @@ class FlightSimulator {
             flight,
             "edge_entered",
             mission.cargoAmount,
-            std::to_string(from) +
-                " -> " +
-                std::to_string(to)
+            std::to_string(from)
+                + " -> "
+                + std::to_string(to)
+                + "; duration="
+                + std::to_string(duration)
         );
 
         enqueue(arrival, 0, flight);
@@ -558,17 +605,52 @@ class FlightSimulator {
 
         stats.resourcesLoaded += mission.cargoAmount;
 
-        record(
+               record(
             flight,
             "departed",
             mission.cargoAmount
         );
+
+        if (
+            execution.stochastic
+            && execution.sampleSpacecraftFailure
+            && !uncertainty.spacecraftSurvives(
+                ships.at(shipId).reliability
+            )
+        ) {
+            ++stats.randomSpacecraftFailures;
+
+            record(
+                flight,
+                "random_spacecraft_failure",
+                mission.cargoAmount,
+                "Launch failure after loading cargo"
+            );
+
+            disableShip(shipId, true);
+            return;
+        }
 
         startEdge(shipId);
     }
 
        void arrive(int shipId) {
         auto& flight = flights.at(shipId);
+                if (flight.edgeFailurePending) {
+            ++stats.randomRouteFailures;
+
+            record(
+                flight,
+                "random_route_failure",
+                missions.at(
+                    flight.plan.missionId
+                ).cargoAmount,
+                "Catastrophic route failure detected at end of traversal"
+            );
+
+            disableShip(shipId, true);
+            return;
+        }
         auto& ship = ships.at(shipId);
 
         auto& mission = missions.at(
@@ -621,14 +703,18 @@ class FlightSimulator {
     }
 
 public:
-    FlightSimulator(
+       FlightSimulator(
         Galaxy& world,
         const std::vector<Spacecraft>& initialShips,
         const std::vector<Mission>& initialMissions,
-        double initialTime = 0.0
+        double initialTime = 0,
+        const FlightExecutionOptions& options =
+            FlightExecutionOptions{}
     )
         : galaxy(world),
-          clock(world, initialTime) {
+          clock(world, initialTime),
+          execution(options),
+          uncertainty(options.seed) {
         for (const auto& ship : initialShips) {
             ship.validate(world);
 
