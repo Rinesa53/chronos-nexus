@@ -16,6 +16,8 @@ struct Route {
 
     bool available = true;
     bool wormhole = false;
+     double minimumTravelTime = 0;
+    double maximumTravelTime = 0;
 };
 
 }
