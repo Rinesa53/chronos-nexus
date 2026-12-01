@@ -1,5 +1,6 @@
 
 #include "Galaxy.h"
+#include "UncertaintyModel.h"
 
 #include <cmath>
 #include <stdexcept>
@@ -35,6 +36,7 @@ void Galaxy::addRoute(const Route& route) {
         route.reliability < 0 || route.reliability > 1) {
         throw std::invalid_argument("Invalid route");
     }
+        UncertaintyModel::validateRoute(route);
 
     auto& routes = adjacency.at(route.from);
 
