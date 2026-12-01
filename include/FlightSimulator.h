@@ -1058,6 +1058,58 @@ const Galaxy& getGalaxy() const {
 
         return true;
     }
+        bool hasMission(int id) const {
+        return missions.contains(id);
+    }
+
+    void addAndAcceptMission(
+        const Mission& mission,
+        const MissionAssignment& assignment,
+        double minimumReliability = 0
+    ) {
+        if (missions.contains(mission.id)) {
+            throw std::invalid_argument(
+                "Mission ID already exists"
+            );
+        }
+
+        const auto& ship = ships.at(
+            assignment.spacecraftId
+        );
+
+        if (flights.contains(ship.id)) {
+            throw std::invalid_argument(
+                "Spacecraft is already busy"
+            );
+        }
+
+        // Validate before registering the mission.
+        (void)FlightPlanValidator::validate(
+            galaxy,
+            ship,
+            mission,
+            assignment,
+            currentTime(),
+            heldRoutes,
+            heldStock,
+            minimumReliability
+        );
+
+        ScheduleResult batch;
+        batch.assignments.push_back(assignment);
+
+        addMission(mission);
+
+        try {
+            acceptPlan(batch, minimumReliability);
+        } catch (const std::invalid_argument&) {
+            missions.erase(mission.id);
+            throw;
+        } catch (const std::out_of_range&) {
+            missions.erase(mission.id);
+            throw;
+        }
+    }
     void addMission(const Mission& mission) {
         mission.validate(galaxy);
 
