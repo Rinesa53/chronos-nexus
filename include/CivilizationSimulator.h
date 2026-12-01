@@ -2,6 +2,7 @@
 
 #include "DynamicEventSimulator.h"
 #include "MissionCoordinator.h"
+#include "PreventiveSupplyCoordinator.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,6 +19,8 @@ private:
     FlightSimulator& flights;
 
     MissionCoordinator coordinator;
+    PreventiveSupplyCoordinator* supply = nullptr;
+    std::vector<SupplyCycleReport> supplyRecords;
 
     double interval;
     double nextDecision;
@@ -94,6 +97,23 @@ public:
         return dispatchRecords;
     }
 
+        void setSupplyCoordinator(
+        PreventiveSupplyCoordinator& controller
+    ) {
+        if (&controller.getFlights() != &flights) {
+            throw std::invalid_argument(
+                "Supply coordinator belongs to another simulation"
+            );
+        }
+
+        supply = &controller;
+    }
+
+    const std::vector<SupplyCycleReport>&
+    supplyHistory() const {
+        return supplyRecords;
+    }
+
     void advanceTo(double targetTime) {
         if (
             !std::isfinite(targetTime)
@@ -126,6 +146,11 @@ public:
                 coordinator.dispatchPending()
             );
 
+                        if (supply) {
+                supplyRecords.push_back(
+                    supply->runCycle()
+                );
+            }
             if (nextDecision <= currentTime()) {
                 const double following =
                     nextDecision + interval;
