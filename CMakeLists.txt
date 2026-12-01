@@ -600,6 +600,28 @@ endif()
         NAME UncertaintyTests
         COMMAND uncertainty_tests
     )
+        add_executable(stochastic_flight_tests
+        tests/StochasticFlightTests.cpp
+    )
+
+    target_link_libraries(stochastic_flight_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(stochastic_flight_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(stochastic_flight_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME StochasticFlightTests
+        COMMAND stochastic_flight_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
