@@ -578,6 +578,28 @@ endif()
         NAME PreventiveCoordinatorTests
         COMMAND preventive_coordinator_tests
     )
+        add_executable(uncertainty_tests
+        tests/UncertaintyTests.cpp
+    )
+
+    target_link_libraries(uncertainty_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(uncertainty_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(uncertainty_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME UncertaintyTests
+        COMMAND uncertainty_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
