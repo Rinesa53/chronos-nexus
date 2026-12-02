@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "PlanningTime.h"
 
 namespace chronos {
 
@@ -20,6 +21,8 @@ struct ValidatedFlight {
     double departureTime = 0.0;
     double arrivalTime = 0.0;
     double minimumReliability = 0.0;
+        TravelTimePolicy timePolicy =
+        TravelTimePolicy::Expected;
 };
 
 struct FlightStatistics {

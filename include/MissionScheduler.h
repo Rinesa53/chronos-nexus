@@ -85,12 +85,16 @@ class MissionScheduler {
 
 public:
     static ScheduleResult plan(
+                
         const Galaxy& galaxy,
         const std::vector<Spacecraft>& ships,
         const std::vector<Mission>& missions,
         double currentTime,
         const SchedulerConfig& config = SchedulerConfig{}
     ) {
+        validateTravelTimePolicy(
+            config.weights.timePolicy
+        );
         if (!std::isfinite(currentTime) ||
             currentTime < 0.0 ||
             !std::isfinite(config.minimumReliability) ||

@@ -430,6 +430,9 @@ class FlightSimulator {
         flight.plan.arrivalTime = arrival;
         flight.plan.minimumReliability = minimum;
 
+         flight.plan.timePolicy =
+            request.weights.timePolicy;
+            
         ship.availabilityTime = arrival;
 
         ++stats.reroutesSucceeded;
@@ -969,7 +972,15 @@ const Galaxy& getGalaxy() const {
             ++stats.rerouteRequests;
         }
 
-        flight.repairConfig = config;
+              flight.repairConfig = config;
+
+        if (
+            flight.plan.timePolicy
+            == TravelTimePolicy::UpperBound
+        ) {
+            flight.repairConfig.weights.timePolicy =
+                TravelTimePolicy::UpperBound;
+        }
 
         flight.repairConfig.routing.reservedCargo =
             nullptr;
@@ -995,6 +1006,9 @@ const Galaxy& getGalaxy() const {
         const SchedulerConfig& config = SchedulerConfig{}
     ) {
         missions.at(missionId);
+                validateTravelTimePolicy(
+            config.weights.timePolicy
+        );
 
         auto active = std::find_if(
             flights.begin(),
@@ -1059,6 +1073,13 @@ const Galaxy& getGalaxy() const {
             config.minimumReliability,
             oldFlight.plan.minimumReliability
         );
+                if (
+            oldFlight.plan.timePolicy
+            == TravelTimePolicy::UpperBound
+        ) {
+            repairConfig.weights.timePolicy =
+                TravelTimePolicy::UpperBound;
+        }
 
         repairConfig.routing.reservedCargo = &routeCopy;
 

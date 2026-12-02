@@ -67,11 +67,21 @@ class PreventiveSupplyPlanner {
                 ? 0.0
                 : entry->second;
 
+               double projectedStock = forecast.stockAtHorizon;
+
+        if (
+            request.weights.timePolicy
+            == TravelTimePolicy::UpperBound
+        ) {
+            projectedStock = std::max(
+                projectedStock,
+                forecast.currentStock
+            );
+        }
+
         return std::max(
             0.0,
-            capacity -
-            forecast.stockAtHorizon -
-            incoming
+            capacity - projectedStock - incoming
         );
     }
 
@@ -82,6 +92,9 @@ public:
         const std::vector<Mission>& existingMissions,
         const SupplyRequest& request
     ) {
+                validateTravelTimePolicy(
+            request.weights.timePolicy
+        );
         if (request.missionId < 0 ||
             request.source == request.destination ||
             !galaxy.hasPlanet(request.source) ||

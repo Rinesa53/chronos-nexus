@@ -56,6 +56,7 @@ public:
         const RoutingOptions& routing = RoutingOptions{}
     ) {
         ship.validate(galaxy);
+                validateTravelTimePolicy(weights.timePolicy);
         mission.validate(galaxy);
 
         if (!std::isfinite(currentTime) ||

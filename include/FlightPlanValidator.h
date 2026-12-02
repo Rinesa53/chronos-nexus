@@ -52,6 +52,10 @@ public:
         double minimumReliability = 0.0
     ) {
         ship.validate(galaxy);
+                const auto timePolicy =
+            assignment.evaluation.route.timePolicy;
+
+        validateTravelTimePolicy(timePolicy);
         mission.validate(galaxy);
 
         if (!std::isfinite(now) ||
@@ -174,7 +178,10 @@ public:
             }] += mission.cargoAmount;
 
             fuel += route.fuelCost;
-            duration += route.travelTime / ship.speed;
+           duration += planningTravelTime(
+                route,
+                timePolicy
+            ) / ship.speed;
             reliability *= route.reliability;
         }
 
@@ -190,13 +197,14 @@ public:
             );
         }
 
-        return {
+               return {
             mission.id,
             ship.id,
             path,
             departure,
             arrival,
-            minimumReliability
+            minimumReliability,
+            timePolicy
         };
     }
 };
