@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Galaxy.h"
+#include "PlanningTime.h"
 
 #include <cstddef>
 #include <vector>
@@ -12,6 +13,8 @@ struct RouteWeights {
     double fuel = 0.0;
     double time = 0.0;
     double risk = 0.0;
+        TravelTimePolicy timePolicy =
+        TravelTimePolicy::Expected;
 };
 
 struct PathResult {
@@ -26,6 +29,9 @@ struct PathResult {
 
     std::vector<int> path;
     std::size_t exploredNodes = 0;
+        TravelTimePolicy timePolicy =
+        TravelTimePolicy::Expected;
+
 };
 
 class Dijkstra {

@@ -24,7 +24,8 @@ double calculateCost(
     double cost =
         weights.distance * route.distance +
         weights.fuel * route.fuelCost +
-        weights.time * route.travelTime +
+        weights.time
+            * planningTravelTime(route, weights.timePolicy) +
         weights.risk * route.risk;
 
     if (!std::isfinite(cost)) {
@@ -58,7 +59,10 @@ PathResult Dijkstra::findShortestPath(
         );
     }
 
+       validateTravelTimePolicy(weights.timePolicy);
+
     PathResult result;
+    result.timePolicy = weights.timePolicy;
 
     using QueueEntry = std::pair<double, int>;
 
@@ -127,7 +131,10 @@ PathResult Dijkstra::findShortestPath(
 
         result.totalDistance += route.distance;
         result.totalFuel += route.fuelCost;
-        result.totalTime += route.travelTime;
+               result.totalTime += planningTravelTime(
+            route,
+            weights.timePolicy
+        );
         result.totalRisk += route.risk;
         result.totalReliability *= route.reliability;
 

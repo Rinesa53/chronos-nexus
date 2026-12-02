@@ -120,6 +120,10 @@ public:
     ) {
         ship.validate(galaxy);
 
+                validateTravelTimePolicy(
+            request.weights.timePolicy
+        );
+
         if (!galaxy.hasPlanet(request.origin) ||
             !galaxy.hasPlanet(request.destination) ||
             ship.currentLocation != request.origin ||
@@ -215,6 +219,8 @@ public:
                     result.statesExplored,
                     ship
                 );
+                                result.path.timePolicy =
+                    request.weights.timePolicy;
 
                 result.optimal =
                     proven && !result.labelsPruned;
@@ -259,9 +265,10 @@ if (!edge.available ||
     continue;
 }
 
-                double dt =
-                    edge.travelTime / ship.speed;
-
+                             double dt = planningTravelTime(
+                    edge,
+                    request.weights.timePolicy
+                ) / ship.speed;
                 Label next;
 
                 next.node = edge.to;
