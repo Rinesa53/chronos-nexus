@@ -984,6 +984,7 @@ const Galaxy& getGalaxy() const {
 
         flight.repairConfig.routing.reservedCargo =
             nullptr;
+                    flight.repairConfig.reservedStock = nullptr;
 
         flight.repairRequested = true;
 
@@ -1082,7 +1083,8 @@ const Galaxy& getGalaxy() const {
         }
 
         repairConfig.routing.reservedCargo = &routeCopy;
-
+        repairConfig.reservedStock = nullptr;
+        
         // Plan before modifying the existing assignment.
         auto replacement = MissionScheduler::plan(
             galaxy,

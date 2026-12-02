@@ -2,6 +2,7 @@
 
 #include "MissionEvaluator.h"
 
+#include "StockReservations.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -20,6 +21,7 @@ struct SchedulerConfig {
     RoutingOptions routing;
     double minimumReliability = 0.0;
     std::size_t maxCandidateChecks = 100000;
+        const StockReservations* reservedStock = nullptr;
 };
 
 struct MissionAssignment {
@@ -175,10 +177,27 @@ public:
 if (config.routing.reservedCargo != nullptr) {
     reserved = *config.routing.reservedCargo;
 }
-        std::map<
-            std::pair<int, std::string>,
-            double
-        > allocated;
+              StockReservations allocated;
+
+        if (config.reservedStock != nullptr) {
+            for (
+                const auto& [key, held]
+                : *config.reservedStock
+            ) {
+                if (
+                    !galaxy.hasPlanet(key.first)
+                    || key.second.empty()
+                    || !std::isfinite(held)
+                    || held < 0
+                ) {
+                    throw std::invalid_argument(
+                        "Invalid existing stock reservation"
+                    );
+                }
+            }
+
+            allocated = *config.reservedStock;
+        }
 
         for (const Mission* mission : pending) {
             auto resourceKey = std::make_pair(

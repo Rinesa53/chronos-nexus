@@ -3,11 +3,6 @@
 #include "FlightSimulator.h"
 #include "MissionCoordinatorTypes.h"
 
-#include <algorithm>
-#include <cmath>
-#include <stdexcept>
-#include <utility>
-
 namespace chronos {
 
 class MissionCoordinator {
@@ -23,6 +18,7 @@ public:
         : flights(simulator),
           config(configuration) {
         config.routing.reservedCargo = nullptr;
+        config.reservedStock = nullptr;
 
         (void)MissionScheduler::plan(
             flights.getGalaxy(),
@@ -56,47 +52,16 @@ public:
             return report;
         }
 
-        // Planning copy: exclude stock reserved by existing plans.
-        Galaxy view = flights.getGalaxy();
-
-        for (
-            const auto& [key, held]
-            : flights.stockReservations()
-        ) {
-            if (!std::isfinite(held) || held < 0) {
-                throw std::logic_error(
-                    "Invalid live stock reservation"
-                );
-            }
-
-            auto resources =
-                view.getPlanet(key.first).resources;
-
-            auto entry = resources.find(key.second);
-
-            const double stock =
-                entry == resources.end()
-                    ? 0.0
-                    : entry->second;
-
-            resources[key.second] = std::max(
-                0.0,
-                stock - held
-            );
-
-            view.replacePlanetResources(
-                key.first,
-                std::move(resources)
-            );
-        }
-
         SchedulerConfig liveConfig = config;
 
         liveConfig.routing.reservedCargo =
             &flights.routeReservations();
 
+        liveConfig.reservedStock =
+            &flights.stockReservations();
+
         report.plan = MissionScheduler::plan(
-            view,
+            flights.getGalaxy(),
             ships,
             missions,
             report.time,
@@ -104,7 +69,6 @@ public:
         );
 
         if (!report.plan.assignments.empty()) {
-            // Recheck against the actual simulation state.
             flights.acceptPlan(
                 report.plan,
                 config.minimumReliability

@@ -36,7 +36,8 @@ public:
         : flights(simulator),
           config(configuration) {
         config.routing.reservedCargo = nullptr;
-
+        config.reservedStock = nullptr;
+        
         (void)MissionScheduler::plan(
             flights.getGalaxy(),
             {},
