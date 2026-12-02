@@ -622,6 +622,28 @@ endif()
         NAME StochasticFlightTests
         COMMAND stochastic_flight_tests
     )
+        add_executable(robust_planning_tests
+        tests/RobustPlanningTests.cpp
+    )
+
+    target_link_libraries(robust_planning_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(robust_planning_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(robust_planning_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME RobustPlanningTests
+        COMMAND robust_planning_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
