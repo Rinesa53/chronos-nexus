@@ -6,11 +6,11 @@
 #include <utility>
 #include <vector>
 #include "PlanningTime.h"
+#include "StockReservations.h"
 
 namespace chronos {
 
-using StockReservations =
-    std::map<std::pair<int, std::string>, double>;
+
 
 struct ValidatedFlight {
     int missionId = 0;
