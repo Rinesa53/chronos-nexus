@@ -644,6 +644,28 @@ endif()
         NAME RobustPlanningTests
         COMMAND robust_planning_tests
     )
+        add_executable(stock_reservation_tests
+        tests/StockReservationTests.cpp
+    )
+
+    target_link_libraries(stock_reservation_tests
+        PRIVATE chronos_core
+    )
+
+    if(MSVC)
+        target_compile_options(stock_reservation_tests
+            PRIVATE /UNDEBUG
+        )
+    else()
+        target_compile_options(stock_reservation_tests
+            PRIVATE -UNDEBUG
+        )
+    endif()
+
+    add_test(
+        NAME StockReservationTests
+        COMMAND stock_reservation_tests
+    )
 if(BUILD_TESTING)
     add_executable(construction_tests
         tests/ConstructionTests.cpp
