@@ -27,23 +27,25 @@ public:
 
     const std::unordered_map<int, Planet>& getPlanets() const;
 
-void replacePlanetResources(
-    int id,
-    std::unordered_map<std::string, double> resources
-);
+    void replacePlanetResources(
+        int id,
+        std::unordered_map<std::string, double> resources
+    );
 
-static void validatePlanetState(const Planet& planet);
+    void replacePlanetResourcesAndPopulation(int id,
+        std::unordered_map<std::string, double> resources, long long population);
 
-void replacePlanetState(Planet planet);
+    static void validatePlanetState(const Planet& planet);
+    void replacePlanetState(Planet planet);
 
     const std::vector<Route>& getNeighbors(int id) const;
 
     void setRouteAvailability(int from, int to, bool available);
-
     void replaceRoute(const Route& route);
-    
+
     std::size_t getPlanetCount() const;
     std::size_t getRouteCount() const;
 };
 
 }
+

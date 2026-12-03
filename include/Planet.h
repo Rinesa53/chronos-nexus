@@ -5,6 +5,8 @@
 
 namespace chronos {
 
+enum class LocationKind { Planet, Colony, Station };
+
 struct Planet {
     int id;
     std::string name;
@@ -22,6 +24,7 @@ struct Planet {
     std::unordered_map<std::string, double> production;
     std::unordered_map<std::string, double> consumption;
     std::unordered_map<std::string, double> storageCapacity;
+    LocationKind kind = LocationKind::Planet;
 };
 
 }
