@@ -24,8 +24,7 @@ double calculateCost(
     double cost =
         weights.distance * route.distance +
         weights.fuel * route.fuelCost +
-        weights.time
-            * planningTravelTime(route, weights.timePolicy) +
+        weights.time * planningTravelTime(route, weights.timePolicy) +
         weights.risk * route.risk;
 
     if (!std::isfinite(cost)) {
@@ -59,8 +58,7 @@ PathResult Dijkstra::findShortestPath(
         );
     }
 
-       validateTravelTimePolicy(weights.timePolicy);
-
+    validateTravelTimePolicy(weights.timePolicy);
     PathResult result;
     result.timePolicy = weights.timePolicy;
 
@@ -79,6 +77,11 @@ PathResult Dijkstra::findShortestPath(
     queue.push({0.0, start});
 
     while (!queue.empty()) {
+        if (weights.budget && weights.budget->stopRequested()) {
+            result.budgetExhausted = true;
+            result.found = costs.contains(destination);
+            break;
+        }
         auto [currentCost, current] = queue.top();
         queue.pop();
 
@@ -87,14 +90,22 @@ PathResult Dijkstra::findShortestPath(
         }
 
         ++result.exploredNodes;
+        if (weights.budget) { ++weights.budget->nodesExplored; ++weights.budget->statesExplored; }
 
         if (current == destination) {
             result.found = true;
+            result.optimal = true;
             break;
         }
 
         for (const auto& route : galaxy.getNeighbors(current)) {
+            if (weights.budget && weights.budget->stopRequested()) {
+                result.budgetExhausted = true;
+                result.found = costs.contains(destination);
+                break;
+            }
             if (!route.available) {
+                if (weights.budget) ++weights.budget->candidatesPruned;
                 continue;
             }
 
@@ -113,8 +124,10 @@ PathResult Dijkstra::findShortestPath(
                 costs[route.to] = candidate;
                 previousRoute.insert_or_assign(route.to, route);
                 queue.push({candidate, route.to});
+                if (weights.budget) ++weights.budget->labelsCreated;
             }
         }
+        if (result.budgetExhausted) break;
     }
 
     if (!result.found) {
@@ -131,10 +144,7 @@ PathResult Dijkstra::findShortestPath(
 
         result.totalDistance += route.distance;
         result.totalFuel += route.fuelCost;
-               result.totalTime += planningTravelTime(
-            route,
-            weights.timePolicy
-        );
+        result.totalTime += planningTravelTime(route, weights.timePolicy);
         result.totalRisk += route.risk;
         result.totalReliability *= route.reliability;
 

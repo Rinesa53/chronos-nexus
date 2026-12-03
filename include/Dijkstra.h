@@ -2,6 +2,7 @@
 
 #include "Galaxy.h"
 #include "PlanningTime.h"
+#include "ExecutionBudget.h"
 
 #include <cstddef>
 #include <vector>
@@ -13,8 +14,8 @@ struct RouteWeights {
     double fuel = 0.0;
     double time = 0.0;
     double risk = 0.0;
-        TravelTimePolicy timePolicy =
-        TravelTimePolicy::Expected;
+    TravelTimePolicy timePolicy = TravelTimePolicy::Expected;
+    ExecutionBudget* budget = nullptr;
 };
 
 struct PathResult {
@@ -29,9 +30,9 @@ struct PathResult {
 
     std::vector<int> path;
     std::size_t exploredNodes = 0;
-        TravelTimePolicy timePolicy =
-        TravelTimePolicy::Expected;
-
+    bool budgetExhausted = false;
+    bool optimal = false;
+    TravelTimePolicy timePolicy = TravelTimePolicy::Expected;
 };
 
 class Dijkstra {
