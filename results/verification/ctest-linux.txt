@@ -1,0 +1,81 @@
+Test project /workspace/chronos-current-build
+      Start  1: AutomaticRepairTests
+ 1/38 Test  #1: AutomaticRepairTests .............   Passed    0.01 sec
+      Start  2: CapacityRoutingTests
+ 2/38 Test  #2: CapacityRoutingTests .............   Passed    0.00 sec
+      Start  3: CivilizationScoreTests
+ 3/38 Test  #3: CivilizationScoreTests ...........   Passed    0.00 sec
+      Start  4: CivilizationSimulationTests
+ 4/38 Test  #4: CivilizationSimulationTests ......   Passed    0.01 sec
+      Start  5: ConstrainedRoutingTests
+ 5/38 Test  #5: ConstrainedRoutingTests ..........   Passed    0.00 sec
+      Start  6: ConstructionTests
+ 6/38 Test  #6: ConstructionTests ................   Passed    0.00 sec
+      Start  7: DynamicEventTests
+ 7/38 Test  #7: DynamicEventTests ................   Passed    0.00 sec
+      Start  8: ExecutionBudgetTests
+ 8/38 Test  #8: ExecutionBudgetTests .............   Passed    0.00 sec
+      Start  9: FlightSimulationTests
+ 9/38 Test  #9: FlightSimulationTests ............   Passed    0.00 sec
+      Start 10: GalaxyGraphTests
+10/38 Test #10: GalaxyGraphTests .................   Passed    0.00 sec
+      Start 11: HybridOptimizationTests
+11/38 Test #11: HybridOptimizationTests ..........   Passed    0.00 sec
+      Start 12: InTransitRepairTests
+12/38 Test #12: InTransitRepairTests .............   Passed    0.01 sec
+      Start 13: InfrastructureBudgetTests
+13/38 Test #13: InfrastructureBudgetTests ........   Passed    0.00 sec
+      Start 14: InfrastructureTests
+14/38 Test #14: InfrastructureTests ..............   Passed    0.00 sec
+      Start 15: JsonWriterTests
+15/38 Test #15: JsonWriterTests ..................   Passed    0.00 sec
+      Start 16: MissionCoordinatorTests
+16/38 Test #16: MissionCoordinatorTests ..........   Passed    0.00 sec
+      Start 17: MissionTests
+17/38 Test #17: MissionTests .....................   Passed    0.00 sec
+      Start 18: CivilizationModelTests
+18/38 Test #18: CivilizationModelTests ...........   Passed    0.00 sec
+      Start 19: PlanDependencyTests
+19/38 Test #19: PlanDependencyTests ..............   Passed    0.00 sec
+      Start 20: PlanTrackingTests
+20/38 Test #20: PlanTrackingTests ................   Passed    0.00 sec
+      Start 21: PlanetEventTests
+21/38 Test #21: PlanetEventTests .................   Passed    0.00 sec
+      Start 22: PredictionTests
+22/38 Test #22: PredictionTests ..................   Passed    0.00 sec
+      Start 23: PreventiveCoordinatorTests
+23/38 Test #23: PreventiveCoordinatorTests .......   Passed    0.00 sec
+      Start 24: PreventiveRoutingTests
+24/38 Test #24: PreventiveRoutingTests ...........   Passed    0.00 sec
+      Start 25: PreventiveSupplyTests
+25/38 Test #25: PreventiveSupplyTests ............   Passed    0.00 sec
+      Start 26: ResourceSimulationTests
+26/38 Test #26: ResourceSimulationTests ..........   Passed    0.00 sec
+      Start 27: RobustPlanningTests
+27/38 Test #27: RobustPlanningTests ..............   Passed    0.00 sec
+      Start 28: RoutingIntegrationTests
+28/38 Test #28: RoutingIntegrationTests ..........   Passed    0.00 sec
+      Start 29: ScenarioTests
+29/38 Test #29: ScenarioTests ....................   Passed    0.00 sec
+      Start 30: SchedulerTests
+30/38 Test #30: SchedulerTests ...................   Passed    0.00 sec
+      Start 31: ShipEventTests
+31/38 Test #31: ShipEventTests ...................   Passed    0.00 sec
+      Start 32: SimulationMetricsTests
+32/38 Test #32: SimulationMetricsTests ...........   Passed    0.00 sec
+      Start 33: StochasticFlightTests
+33/38 Test #33: StochasticFlightTests ............   Passed    0.00 sec
+      Start 34: StockReservationTests
+34/38 Test #34: StockReservationTests ............   Passed    0.00 sec
+      Start 35: SupplySourceTests
+35/38 Test #35: SupplySourceTests ................   Passed    0.00 sec
+      Start 36: UncertaintyTests
+36/38 Test #36: UncertaintyTests .................   Passed    0.01 sec
+      Start 37: WaitingRepairTests
+37/38 Test #37: WaitingRepairTests ...............   Passed    0.00 sec
+      Start 38: CliIntegrationTests
+38/38 Test #38: CliIntegrationTests ..............   Passed    0.17 sec
+
+100% tests passed out of 38
+
+Total Test time (real) =   0.32 sec
