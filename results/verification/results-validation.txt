@@ -1,0 +1,1 @@
+Validated all 72 experiment result JSON files: required metrics, finite numbers, statuses, process exit codes. No stderr in measured runs.

@@ -340,7 +340,57 @@ void testPolicyBudgetRotates() {
     std::cout << "[PASS] Policy budget rotates fairly\n";
 }
 
+void testCompetingColoniesPrioritizeEarlierShortage() {
+    auto galaxy = policyGalaxy();
+    Planet source = galaxy.getPlanet(1);
+    source.resources["food"] = 23;
+    galaxy.replacePlanetState(source);
+    Planet urgent = galaxy.getPlanet(2);
+    urgent.id = 3;
+    urgent.name = "Urgent colony";
+    urgent.resources["food"] = 4;
+    galaxy.addPlanet(urgent);
+    galaxy.addRoute({1, 3, 1, 1, 1, 0, 100, 1});
+
+    FlightSimulator flights(galaxy, {policyShip(1), policyShip(2)}, {});
+    PreventiveSupplyCoordinator coordinator(flights, 1000);
+    coordinator.addPolicy(1, policyRequest());
+    auto urgentRequest = policyRequest();
+    urgentRequest.destination = 3;
+    coordinator.addPolicy(2, urgentRequest);
+
+    const auto report = coordinator.runCycle();
+    assert(report.createdMissionIds.size() == 1);
+    const auto& mission = flights.getMission(report.createdMissionIds.front());
+    assert(mission.destination == 3);
+    assert(mission.cargoAmount == 13);
+    assert(flights.stockReservations().at({1, "food"}) == 13);
+    assert(report.noProposal == 1);
+}
+
+void testDiscoveryAfterNewDemandAtKnownPlanet() {
+    auto galaxy = policyGalaxy();
+    Planet target = galaxy.getPlanet(2);
+    target.consumption["food"] = 0;
+    galaxy.replacePlanetState(target);
+    FlightSimulator flights(galaxy, {policyShip()}, {});
+    ConstructionSimulator construction(flights, 0);
+    DynamicEventSimulator events(construction);
+    PreventiveSupplyCoordinator supplies(flights, 1000);
+    supplies.enableDiscovery({"food"}, policyRequest());
+    CivilizationSimulator simulator(events);
+    simulator.setSupplyCoordinator(supplies);
+
+    events.schedule({1, 1, "New food demand", ResourceRateChangeEvent{2, "food", 0, 2}});
+    simulator.advanceTo(2);
+    assert(simulator.supplyHistory().front().createdMissionIds.empty());
+    assert(flights.getMission(1000).destination == 2);
+    assert(flights.getMission(1000).status == MissionStatus::Completed);
+}
+
 int main() {
+    testCompetingColoniesPrioritizeEarlierShortage();
+    testDiscoveryAfterNewDemandAtKnownPlanet();
     testOneActiveMissionPerPolicy();
     testAutomaticSupplyExecution();
     testRejectedAdmissionLeavesNoMission();

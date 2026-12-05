@@ -285,7 +285,85 @@ void testDuplicateMissionIdIsRejected() {
     std::cout << "[PASS] Duplicate mission ID rejected\n";
 }
 
+void testTradeoffBetweenOperatingCostAndRisk() {
+    auto galaxy = sourceGalaxy();
+    auto cheap = sourceShip(1, 1);
+    auto expensive = sourceShip(2, 2);
+    cheap.operatingCost = 0;
+    expensive.operatingCost = 10;
+    FlightSimulator flights(galaxy, {cheap, expensive}, {});
+
+    auto choice = SupplySourceSelector::choose(flights, sourceRequest());
+    assert(choice.spacecraftId == cheap.id);
+
+    Route dangerous = galaxy.getNeighbors(1).front();
+    dangerous.risk = 1;
+    dangerous.reliability = 0.5;
+    galaxy.replaceRoute(dangerous);
+    choice = SupplySourceSelector::choose(flights, sourceRequest());
+    assert(choice.spacecraftId == expensive.id);
+    assert(choice.mission->cargoAmount == 10);
+}
+
+void testDonorCommitmentsStaySeparate() {
+    auto galaxy = sourceGalaxy();
+    Route slower = galaxy.getNeighbors(2).front();
+    slower.travelTime = 4;
+    galaxy.replaceRoute(slower);
+
+    Mission reserved;
+    reserved.id = 99;
+    reserved.origin = 1;
+    reserved.destination = 4;
+    reserved.cargoType = "food";
+    reserved.cargoAmount = 85;
+    reserved.deadline = 9;
+
+    FlightSimulator flights(galaxy, {sourceShip(1, 1), sourceShip(2, 2)}, {reserved});
+    const auto choice = SupplySourceSelector::choose(flights, sourceRequest());
+    assert(choice.mission.has_value());
+    assert(choice.mission->origin == 2);
+    assert(choice.mission->cargoAmount == 10);
+}
+
+void testEquivalentShipsReuseCompletedFailure() {
+    auto galaxy = sourceGalaxy();
+    auto first = sourceShip(1, 1);
+    first.currentFuel = 0;
+    auto same = first;
+    same.id = 2;
+    auto different = sourceShip(3, 1);
+    FlightSimulator flights(galaxy, {first, same, different}, {});
+
+    const auto choice = SupplySourceSelector::choose(flights, sourceRequest());
+    assert(choice.candidatesChecked == 3);
+    assert(choice.spacecraftId == different.id);
+    // One root on the failed probe, two states on the successful probe, two on evaluation.
+    assert(choice.routingStatesExplored == 5);
+}
+
+void testOptimisticReachabilityFollowsAddedZeroTimeRoute() {
+    auto galaxy = sourceGalaxy();
+    Planet donor = galaxy.getPlanet(4);
+    donor.resources["food"] = 20;
+    galaxy.replacePlanetState(std::move(donor));
+    FlightSimulator flights(galaxy, {sourceShip(1, 4)}, {});
+
+    const auto disconnected = SupplySourceSelector::choose(flights, sourceRequest());
+    assert(!disconnected.mission && disconnected.candidatesChecked == 1);
+    assert(disconnected.routingStatesExplored == 0);
+
+    galaxy.addRoute({4, 3, 1, 0, 1, 0, 100, 1});
+    const auto reachable = SupplySourceSelector::choose(flights, sourceRequest());
+    assert(reachable.mission && reachable.mission->origin == 4);
+    assert(reachable.evaluation->arrivalTime == 0);
+}
+
 int main() {
+    testOptimisticReachabilityFollowsAddedZeroTimeRoute();
+    testEquivalentShipsReuseCompletedFailure();
+    testTradeoffBetweenOperatingCostAndRisk();
+    testDonorCommitmentsStaySeparate();
     testEarliestArrivalForEqualQuantity();
     testLargerDeliveryBeforeEarlierArrival();
     testDonorSafetyStock();

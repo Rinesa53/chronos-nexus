@@ -3,11 +3,21 @@
 #include "UncertaintyModel.h"
 
 #include <cmath>
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
-#include <algorithm>
 
 namespace chronos {
+
+namespace {
+void validateStock(const Planet& planet, const std::string& resource, double amount) {
+    const auto entry = planet.storageCapacity.find(resource);
+    const double capacity = entry == planet.storageCapacity.end() ? 0.0 : entry->second;
+    if (resource.empty() || !std::isfinite(amount) || amount < 0.0 ||
+        !std::isfinite(capacity) || capacity < 0.0 || amount > capacity)
+        throw std::invalid_argument("Invalid replacement resource inventory");
+}
+}
 
 void Galaxy::addPlanet(const Planet& planet) {
     if (planets.contains(planet.id)) {
@@ -36,7 +46,8 @@ void Galaxy::addRoute(const Route& route) {
         route.reliability < 0 || route.reliability > 1) {
         throw std::invalid_argument("Invalid route");
     }
-        UncertaintyModel::validateRoute(route);
+
+    UncertaintyModel::validateRoute(route);
 
     auto& routes = adjacency.at(route.from);
 
@@ -46,8 +57,16 @@ void Galaxy::addRoute(const Route& route) {
         }
     }
 
-    routes.push_back(route);
+    auto& origins = incoming[route.to];
+    origins.push_back(route.from);
+    try {
+        routes.push_back(route);
+    } catch (...) {
+        origins.pop_back();
+        throw;
+    }
     ++routeCount;
+    travelTimeLowerBound = std::min(travelTimeLowerBound, route.travelTime);
 }
 
 bool Galaxy::hasPlanet(int id) const {
@@ -67,87 +86,67 @@ void Galaxy::replacePlanetResources(
     std::unordered_map<std::string, double> resources
 ) {
     auto& planet = planets.at(id);
-
-    for (const auto& [resource, amount] : resources) {
-        auto entry = planet.storageCapacity.find(resource);
-
-        double capacity =
-            entry == planet.storageCapacity.end()
-                ? 0.0
-                : entry->second;
-
-        if (resource.empty() ||
-            !std::isfinite(amount) ||
-            amount < 0.0 ||
-            !std::isfinite(capacity) ||
-            capacity < 0.0 ||
-            amount > capacity) {
-            throw std::invalid_argument(
-                "Invalid replacement resource inventory"
-            );
-        }
-    }
-
+    for (const auto& [resource, amount] : resources)
+        validateStock(planet, resource, amount);
     planet.resources.swap(resources);
 }
-void Galaxy::validatePlanetState(const Planet& planet) {
-    if (planet.name.empty() ||
-        planet.population < 0 ||
-        planet.technologyLevel < 0 ||
-        planet.defenseLevel < 0 ||
-        planet.strategicImportance < 0 ||
-        !std::isfinite(planet.x) ||
-        !std::isfinite(planet.y)) {
-        throw std::invalid_argument(
-            "Invalid planet state"
-        );
-    }
 
+
+void Galaxy::replacePlanetResourcesAndPopulation(int id,
+    std::unordered_map<std::string, double> resources, long long population) {
+    if (population < 0) throw std::invalid_argument("Negative population");
+    replacePlanetResources(id, std::move(resources));
+    planets.at(id).population = population;
+}
+
+void Galaxy::replaceExistingPlanetStock(int id, const std::string& resource, double amount,
+    std::optional<long long> population) {
+    if (population && *population < 0) throw std::invalid_argument("Negative population");
+    auto& planet = planets.at(id);
+    validateStock(planet, resource, amount);
+    planet.resources.at(resource) = amount;
+    if (population) planet.population = *population;
+}
+
+void Galaxy::validatePlanetState(const Planet& planet) {
+    if (planet.name.empty() || planet.population < 0 ||
+        planet.technologyLevel < 0 || planet.defenseLevel < 0 ||
+        planet.strategicImportance < 0 || !std::isfinite(planet.x) ||
+        !std::isfinite(planet.y)) {
+        throw std::invalid_argument("Invalid planet state");
+    }
     auto check = [](const auto& values) {
         for (const auto& [resource, value] : values) {
-            if (resource.empty() ||
-                !std::isfinite(value) ||
-                value < 0.0) {
-                throw std::invalid_argument(
-                    "Invalid planet resource state"
-                );
-            }
+            if (resource.empty() || !std::isfinite(value) || value < 0)
+                throw std::invalid_argument("Invalid planet resource state");
         }
     };
-
     check(planet.resources);
     check(planet.production);
     check(planet.consumption);
     check(planet.storageCapacity);
-
-    for (const auto& [resource, stock] :
-         planet.resources) {
-        auto entry =
-            planet.storageCapacity.find(resource);
-
-        double capacity =
-            entry == planet.storageCapacity.end()
-                ? 0.0
-                : entry->second;
-
-        if (stock > capacity) {
-            throw std::invalid_argument(
-                "Planet stock exceeds storage capacity"
-            );
-        }
+    for (const auto& [resource, stock] : planet.resources) {
+        auto entry = planet.storageCapacity.find(resource);
+        double capacity = entry == planet.storageCapacity.end() ? 0.0 : entry->second;
+        if (stock > capacity)
+            throw std::invalid_argument("Planet stock exceeds storage capacity");
     }
 }
 
 void Galaxy::replacePlanetState(Planet planet) {
     auto& current = planets.at(planet.id);
-
     validatePlanetState(planet);
-
     current = std::move(planet);
 }
 
 const std::vector<Route>& Galaxy::getNeighbors(int id) const {
     return adjacency.at(id);
+}
+
+const std::vector<int>& Galaxy::getIncomingOrigins(int id) const {
+    static const std::vector<int> empty;
+    auto origins = incoming.find(id);
+    return origins == incoming.end() ? empty : origins->second;
 }
 
 void Galaxy::setRouteAvailability(
@@ -164,39 +163,26 @@ void Galaxy::setRouteAvailability(
 
     throw std::out_of_range("Route not found");
 }
+
 void Galaxy::replaceRoute(const Route& route) {
-    if (!hasPlanet(route.from) || !hasPlanet(route.to)) {
-        throw std::invalid_argument(
-            "Unknown replacement route endpoint"
-        );
-    }
-
+    if (!hasPlanet(route.from) || !hasPlanet(route.to))
+        throw std::invalid_argument("Unknown replacement route endpoint");
     auto& neighbors = adjacency.at(route.from);
+    auto found = std::find_if(neighbors.begin(), neighbors.end(),
+        [&](const Route& existing) { return existing.to == route.to; });
+    if (found == neighbors.end())
+        throw std::out_of_range("Replacement route does not exist");
 
-    auto found = std::find_if(
-        neighbors.begin(),
-        neighbors.end(),
-        [&route](const Route& existing) {
-            return existing.to == route.to;
-        }
-    );
-
-    if (found == neighbors.end()) {
-        throw std::out_of_range(
-            "Replacement route does not exist"
-        );
-    }
-
-    // Validate using the same rules as addRoute.
-    Galaxy validationGraph;
-
-    validationGraph.addPlanet({route.from, "From"});
-    validationGraph.addPlanet({route.to, "To"});
-    validationGraph.addRoute(route);
-
-    // Replace only after validation succeeds.
+    // Reuse addRoute validation without copying the complete galaxy.
+    Galaxy probe;
+    probe.addPlanet({route.from, "From"});
+    probe.addPlanet({route.to, "To"});
+    probe.addRoute(route);
     *found = route;
+    // Keep a conservative lower bound even if the old shortest edge became slower.
+    travelTimeLowerBound = std::min(travelTimeLowerBound, route.travelTime);
 }
+
 std::size_t Galaxy::getPlanetCount() const {
     return planets.size();
 }
@@ -206,3 +192,4 @@ std::size_t Galaxy::getRouteCount() const {
 }
 
 }
+

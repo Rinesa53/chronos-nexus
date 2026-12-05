@@ -1,0 +1,112 @@
+[
+  {
+    "path": "/workspace/chronos-benchmark-data/small-1.cnx",
+    "size": "small",
+    "seed": 1,
+    "planets": 100,
+    "routes": 500,
+    "missions": 50,
+    "spacecraft": 5,
+    "sha256": "45d71541f258f021a72d49e4d22c46bf9233f171664b3f4e9c9b9b1b24e775cf",
+    "bytes": 42526
+  },
+  {
+    "path": "/workspace/chronos-benchmark-data/small-2.cnx",
+    "size": "small",
+    "seed": 2,
+    "planets": 100,
+    "routes": 500,
+    "missions": 50,
+    "spacecraft": 5,
+    "sha256": "edac19bec68c257437d7194eecdc134cbf90a80149de56d2febbe138e1267a71",
+    "bytes": 42518
+  },
+  {
+    "path": "/workspace/chronos-benchmark-data/small-3.cnx",
+    "size": "small",
+    "seed": 3,
+    "planets": 100,
+    "routes": 500,
+    "missions": 50,
+    "spacecraft": 5,
+    "sha256": "a4721c5bec5e274ec501e106c17c716f4889c500a82aefd758a9a3a3091c8496",
+    "bytes": 42528
+  },
+  {
+    "path": "/workspace/chronos-benchmark-data/medium-1.cnx",
+    "size": "medium",
+    "seed": 1,
+    "planets": 1000,
+    "routes": 10000,
+    "missions": 500,
+    "spacecraft": 50,
+    "sha256": "e17c01e02bbe37a1f08463a73883b228751ba6a4eed7e3f3f3aa3aa16d0294ed",
+    "bytes": 771005
+  },
+  {
+    "path": "/workspace/chronos-benchmark-data/medium-2.cnx",
+    "size": "medium",
+    "seed": 2,
+    "planets": 1000,
+    "routes": 10000,
+    "missions": 500,
+    "spacecraft": 50,
+    "sha256": "5309f4cedab8f459d64e02b7b3d695a437ee3b4902841f04ce4c53b8a645ad70",
+    "bytes": 771026
+  },
+  {
+    "path": "/workspace/chronos-benchmark-data/medium-3.cnx",
+    "size": "medium",
+    "seed": 3,
+    "planets": 1000,
+    "routes": 10000,
+    "missions": 500,
+    "spacecraft": 50,
+    "sha256": "86cc15e4fd2cbdf65465e06e2d375f5bbe0c891e521198163b6e79f7427524a6",
+    "bytes": 771021
+  },
+  {
+    "path": "/workspace/chronos-benchmark-data/large-1.cnx",
+    "size": "large",
+    "seed": 1,
+    "planets": 10000,
+    "routes": 100000,
+    "missions": 5000,
+    "spacecraft": 500,
+    "sha256": "eb31463029754bf788ebd95ec24fded7f142a6210a038baebe34bce267b42cc4",
+    "bytes": 7946446
+  },
+  {
+    "path": "/workspace/chronos-benchmark-data/large-2.cnx",
+    "size": "large",
+    "seed": 2,
+    "planets": 10000,
+    "routes": 100000,
+    "missions": 5000,
+    "spacecraft": 500,
+    "sha256": "957208c3c2bbb65cd13d79a98b0bbda1f58195a4da8dd8a92ea3038604a226e9",
+    "bytes": 7946387
+  },
+  {
+    "path": "/workspace/chronos-benchmark-data/large-3.cnx",
+    "size": "large",
+    "seed": 3,
+    "planets": 10000,
+    "routes": 100000,
+    "missions": 5000,
+    "spacecraft": 500,
+    "sha256": "f2ae510a4606cf6f6b08f46ee41d79e9a4bd84be81e5c8031fe83c4d24a1dabd",
+    "bytes": 7946375
+  },
+  {
+    "path": "/workspace/chronos-benchmark-data/extreme-1.cnx",
+    "size": "extreme",
+    "seed": 1,
+    "planets": 100000,
+    "routes": 1000000,
+    "missions": 50000,
+    "spacecraft": 5000,
+    "sha256": "44e2f9e43bc171e54d68f27233aff07cc1e923a80ea21a7b89aaa7b825cee040",
+    "bytes": 82006734
+  }
+]

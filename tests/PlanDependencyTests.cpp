@@ -99,12 +99,15 @@ void testBroadChangesAndFailedEvents() {
 
     record.effects.graphStructureChanged = false;
     record.effects.kind = "route_opened";
-
+    record.effects.mayImproveAlternatives = true;
     assert(index.affected(record) == expected);
 
     record.effects.kind = "route_updated";
-
+    record.effects.routes.push_back({1, 2});
     assert(index.affected(record) == expected);
+
+    record.effects.mayImproveAlternatives = false;
+    assert(index.affected(record) == std::set<int>{10});
 
     std::cout
         << "[PASS] Broad changes and failed events\n";

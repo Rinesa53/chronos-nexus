@@ -1,0 +1,4 @@
+{
+  "binary_sha256": "36f447191a08a225be09ffe4062b54d8786ab94cae48aaa0f269cd091f8e54c0",
+  "note": "Two diamond graphs deliberately grow nondominated tradeoffs. One run per configuration; horizon=1 is shorter than the flight, so use search work/status, not completed missions, for this stress test."
+}

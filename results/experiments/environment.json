@@ -1,0 +1,10 @@
+{
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.14",
+  "processor": "",
+  "cpu_count": 3,
+  "binary_sha256": "36f447191a08a225be09ffe4062b54d8786ab94cae48aaa0f269cd091f8e54c0",
+  "time_budget_ms": 10000,
+  "memory_budget_mb": 1024,
+  "note": "Extreme is a single-seed pilot by default; do not infer a confidence interval from n=1."
+}

@@ -1,0 +1,17 @@
+{
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "cmake": "cmake version 4.5.1",
+  "build_type": "Release",
+  "source_directory": "package root",
+  "test_translation_units": "assertions enabled (-UNDEBUG), -O0",
+  "cli_optimization": "-O2, core Release defaults",
+  "binary_sha256": "36f447191a08a225be09ffe4062b54d8786ab94cae48aaa0f269cd091f8e54c0",
+  "tests_cpp": 37,
+  "tests_python": 1,
+  "tests_passed": 38,
+  "windows_verified": false,
+  "note": "No generated executable is distributed. Rebuild the source on your machine. Python/matplotlib are experimental tools, not external optimization solvers.",
+  "base_commit": "3d41054",
+  "existing_test_files_preserved": 30,
+  "verification_date": "2026-12-03"
+}

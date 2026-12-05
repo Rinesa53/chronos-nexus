@@ -109,7 +109,10 @@ void testOnlyAffectedWaitingPlanIsRepaired() {
     assert(report.candidates == 1);
     assert(report.attempted == 1);
     assert(report.reassigned == 1);
-    assert(report.errors.empty());
+    assert(report.completed);
+    assert(report.decisions.size() == 1);
+    assert(report.decisions.front().missionId == 10);
+    assert(report.decisions.front().action == "reassigned");
 
     // Two original assignments and one replacement.
     assert(flights.statistics().scheduledMissions == 3);
