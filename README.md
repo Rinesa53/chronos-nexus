@@ -189,6 +189,13 @@ Anijet ngarkohen aty ku ndodhen. Zhvendosja automatike e anijeve bosh, furnizimi
 
 Provat tregojnë ku përfitohet nga secila teknikë. Dijkstra zgjidh shpejt rrugët e thjeshta, etiketat trajtojnë kufizimet shtesë, ndërsa indeksi i varësive kursen riplanifikime pas një ndryshimi lokal. Hibridi ia vlen në disa grupe të vogla misionesh. Kur grafi ose numri i kombinimeve rritet shumë, kufijtë e kërkimit bëjnë dallimin në kohën dhe memorien e përdorur. [Auditimi i 18 kërkesave](docs/REQUIREMENTS.md)
 
-## Ekipi dhe kontributet
+## Autorja
 
-Emrat dhe kontributet individuale plotësohen nga ekipi. [Kontributi teknik dhe ndihma e përdorur](docs/REQUIREMENTS.md#kontributi-teknik-i-dokumentuar)
+**Rinesa Kurtaliqi**
+
+[Kontributi teknik i dokumentuar](docs/REQUIREMENTS.md#kontributi-teknik-i-dokumentuar)
+
+## Referenca për algoritmet
+
+- Rrugët më të shkurtra me algoritmin e Dijkstra-s. [Princeton · Algorithms, 4th Edition](https://algs4.cs.princeton.edu/44sp/)
+- Programimi dinamik për problemin 0/1 knapsack. [MIT OpenCourseWare · Introduction to Algorithms](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/resources/recitation-21-dynamic-programming-knapsack-problem/index.html)
