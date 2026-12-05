@@ -2,7 +2,9 @@
 
 #include "Galaxy.h"
 
+#include <algorithm>
 #include <cmath>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -16,6 +18,23 @@ enum class MissionStatus {
     Completed,
     Failed,
     Cancelled
+};
+
+struct MissionRoutingPolicy {
+    double distance = 1.0;
+    double fuel = 0.0;
+    double time = 0.0;
+    double risk = 0.0;
+    double minimumReliability = 0.0;
+
+    void validate() const {
+        for (double weight : {distance, fuel, time, risk}) {
+            if (!std::isfinite(weight) || weight < 0)
+                throw std::invalid_argument("Invalid mission route weight");
+        }
+        if (!std::isfinite(minimumReliability) || minimumReliability < 0 || minimumReliability > 1)
+            throw std::invalid_argument("Invalid mission reliability threshold");
+    }
 };
 
 struct Mission {
@@ -34,6 +53,11 @@ struct Mission {
     std::vector<std::string> requiredCapabilities{"cargo"};
 
     MissionStatus status = MissionStatus::Pending;
+    std::optional<MissionRoutingPolicy> routingPolicy;
+
+    double requiredReliability(double defaultMinimum) const {
+        return routingPolicy ? std::max(defaultMinimum, routingPolicy->minimumReliability) : defaultMinimum;
+    }
 
     void validate(const Galaxy& galaxy) const {
         if (id < 0) {
@@ -80,6 +104,8 @@ struct Mission {
                 "Mission importance must be finite and non-negative"
             );
         }
+
+        if (routingPolicy) routingPolicy->validate();
 
         for (const auto& capability : requiredCapabilities) {
             if (capability.empty()) {

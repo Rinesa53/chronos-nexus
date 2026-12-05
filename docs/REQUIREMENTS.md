@@ -1,0 +1,43 @@
+# Auditimi i kërkesave të detyrës
+
+Auditimi i krahasoi kërkesat e tekstit “Chronos Nexus: Autonomous Interstellar Civilization Optimization” me vendimet që merr kodi, pohimet e testeve dhe matjet eksperimentale. Emrat e testeve më poshtë janë emrat që shfaq CTest.
+
+| Nr. | Kërkesa | Sjellja e verifikuar dhe prova | Kufizimi |
+|---:|---|---|---|
+| 1 | Graf dinamik i ponderuar | `Galaxy` ruan lista fqinjësie të drejtuara. `GalaxyGraphTests` provon shtimin dhe rrugët. Gjeneruesi dhe manifestet verifikojnë madhësinë Extreme me 100 000 nyje dhe 1 000 000 harqe. | Dataset-et e shkallëzimit kanë graf të rrallë. |
+| 2 | Modelet e civilizimit | CNX lexon planetë, koloni, stacione, burime, anije, flota, misione e ngjarje. `CivilizationModelTests`, `ScenarioTests` dhe testi CLI verifikojnë modelin dhe shembullin. | Flota është grup logjik. Anijet planifikohen individualisht. |
+| 3 | Rrugëzim efikas | Dijkstra trajton koston additive. Kërkimi me etiketa kontrollon kufijtë e rrugës, dhe zgjedhja adaptive kalon te ai kur rruga e Dijkstra-s dështon. `ConstrainedRoutingTests` dhe `HybridOptimizationTests` provojnë kthimin te një rrugë fizibile. | Kufijtë e kërkimit mund të humbasin rrugë fizibile ose më të mira. |
+| 4 | Distancë, karburant, kohë, rrezik dhe besueshmëri | `MISSION` dhe `NEW_MISSION` pranojnë peshat dhe pragun e besueshmërisë me `ROUTING`. `CliIntegrationTests` kontrollon dy misione me rrugë të ndryshme dhe refuzon peshë negative. `FlightPlanValidator` rikontrollon besueshmërinë para pranimit. | Peshat duhen zgjedhur për profilin e misionit. Pa politikë përdoret kostoja sipas distancës. |
+| 5 | Burime të kufizuara midis kolonive | `PreventiveCoordinatorTests` provon se kolonia me mungesën më të afërt merr 13 njësitë e mbetura pas rezervës së donatorit. `SupplySourceTests` kontrollon zgjedhjen ndërmjet një rruge të lirë dhe një më të besueshme. | Funksioni i kostos krahasohet brenda kandidatëve të provuar. Renditja e kolonive zbatohet brenda grupit të radhës. |
+| 6 | Caktim misioni, kufizime dhe afate | `SchedulerTests`, `CapacityRoutingTests`, `MissionTests` dhe `FlightSimulationTests` kontrollojnë ngarkesën, disponueshmërinë, aftësitë, prioritetin dhe afatin. Simulimi vendos nisjen dhe rezervon anijen, stokun dhe rrugën. | Një mision aktiv për anije. Anija duhet të ndodhet në origjinë. |
+| 7 | Infrastrukturë nën buxhet | `InfrastructureOptimizer` zbaton 0/1 knapsack dhe kalon te greedy me kufi tabele. `InfrastructureTests`, `InfrastructureBudgetTests` dhe `ConstructionTests` kontrollojnë zgjedhjen, kufijtë dhe përfundimin e punimeve. | Optimaliteti vlen për problemin aditiv kur DP përfundon. Efektet e ndërvepruara verifikohen më pas. |
+| 8 | Ngjarje dinamike | `DynamicEventTests`, `ShipEventTests` dhe `PlanetEventTests` kontrollojnë ndryshimet dhe gabimet në ngjarje. Demo Windows ushtron ndryshime në rrugë, planetë, anije dhe misione. | Pirateria përfaqësohet përmes disponueshmërisë së rrugës. |
+| 9 | Zbulim i vendimeve të pavlefshme | `PlanDependencyTests` kontrollon lidhjet mision–anije–planet–hark, heqjen e varësive të vjetra dhe shtrirjen e ndryshimit. | Hapja ose përmirësimi i rrugëve mund të kërkojë kontroll më të gjerë. |
+| 10 | Rillogaritje e pjesëve të prekura | `AutomaticRepairTests` dhe `InTransitRepairTests` provojnë riparimin para nisjes dhe kërkesën për riparim në fluturim. Testi CLI verifikon se ndryshimi lokal rishikon një nga dy misionet dhe se JSON-i jep vendimin. Benchmark-u krahason riparimin lokal me atë të gjerë. | Pranimi dhe riparimi ende kryejnë kopjime rezervimesh dhe të indeksit. |
+| 11 | Parashikim dhe dërgesa parandaluese | `PredictionTests` kontrollon kohën deri në mungesë. `PreventiveCoordinatorTests` provon dërgesën dhe rizbulimin e kërkesës pas ndryshimit të konsumit në një planet të njohur. | Parashikimi përdor norma konstante, me deri 100 politika për cikël. Mungesat përtej anijeve, stokut ose afateve mbeten. |
+| 12 | Pasiguri | `RobustPlanningTests` provon përdorimin e kufirit të sipërm të udhëtimit. `StochasticFlightTests` provon dështimet dhe riprodhimin me farë. Kriteret e besueshmërisë mund të përdoren edhe pa ekzekutim stokastik. | Modeli supozon pavarësi të dështimeve dhe intervale udhëtimi të njohura. |
+| 13 | Tri ose më shumë teknika | Dijkstra, optimizimi me etiketa Pareto, greedy dhe programimi dinamik zgjidhin pjesë të ndryshme. Implementimi dhe kompleksiteti i tyre janë në kod dhe në README. | Kufijtë e punës ndryshojnë garancitë e metodave. |
+| 14 | Algoritëm i projektuar ose i ndryshuar | `HybridOptimizationTests` demonstron riparimin e rrugës dhe dy misione të caktuara me hibrid kur renditja standarde cakton një. Kodi kombinon tri renditje, rezervimet dhe buxhetin e përbashkët. | Ekipi duhet të dokumentojë dhe të shpjegojë kontributin dhe ndihmën e përdorur. |
+| 15 | Analizë teorike | README përmban formalizimin, pseudokodin, korrektësinë, kufijtë kohorë e hapësinorë, NP-hard dhe analizën e furnizimit parandalues. | Kostoja mesatare varet nga shpërndarja e skenarëve dhe nga sjellja e hartave hash. |
+| 16 | Eksperimente me përmasa në rritje | Protokolli përfshin Small deri Extreme me përmasa 100/500/50 deri 100 000/1 000 000/50 000, tri fara Extreme në Windows dhe SHA-256. | Skenarët e fshehtë mund të kenë topologji dhe modele konsumi të ndryshme. |
+| 17 | Reduktim i kërkimit | Dominimi, kufijtë e etiketave, grupimi sipas origjinës dhe kufijtë e kandidatëve zbatohen në kod. Eksperimentet krahasojnë pruning aktiv/joaktiv dhe frontier të ngushtë/gjerë. | Përqindja mat prerjet e vëzhguara. Kufijtë mund të ulin cilësinë. |
+| 18 | Buxhet kohe dhe memorie | `ExecutionBudget` verifikohet me ndalim të kontrolluar. CLI-ja teston afatin zero dhe kufirin e memories, ndërsa eksperimentet raportojnë kohën e procesit, horizontin, statusin dhe memorien kulmore. | Kufiri i memories zbatohet nga OS. Afati i simulimit është kooperativ. Në Release, tri farat Extreme me furnizim automatik dhe JSON të plotë përfunduan në 6.237–8.878 s me 1 024 MiB. Përputhja me buxhetin e skenarëve të fshehtë mbetet për vlerësimin e profesorit. [Provat Extreme](EXPERIMENTS.md#verifikimi-extreme-për-dorëzim) |
+
+Prova e daljes së plotë përfshin dhjetë familjet e kërkuara dhe 19 statistikat, të kontrolluara nga `scripts/validate_result.py`. Testi CLI mbulon edhe vendimin për mision pas ngjarjes dhe refuzimin e një rezultati të deklaruar si i përfunduar kur mungon gjendja. Funksioni i pikëzimit dhe arsyetimi i peshave janë në [README](../README.md#funksioni-objektiv-dhe-supozimet) dhe [SCORE.md](SCORE.md).
+
+Rezultatet historike Linux dhe matjet Windows janë ndarë sipas platformës. Krahasimi i hibridit raporton cilësinë, kohën, memorien dhe gjendjet, përfshirë rastin e kontrolluar me një, dy dhe tre kalime. [Protokolli dhe rezultatet](EXPERIMENTS.md)
+
+Windows kaloi 38/38 teste dhe demonstrimi arriti ditën 12 me 8 misione të përfunduara dhe 13 ngjarje të zbatuara. Prova e veçantë Extreme me buxhet 120 s arriti horizontin në 58.61 s. [Arkivi i verifikimit](../results/verification/windows-audit.json)
+
+## Kontributi teknik i dokumentuar
+
+- `MissionScheduler` provon tri renditje mbi të njëjtën gjendje dhe buxhet kandidatësh. Përzgjedh planin me dobinë më të lartë dhe përdor koston për të zgjidhur barazimet. `HybridOptimizationTests` kontrollon një rast ku renditja standarde cakton një mision dhe hibridi cakton dy me të njëjtin stok.
+- `PlanDependencyIndex` lidh planet me anijet, planetët dhe harqet. Një përkeqësim i rrugës kufizon kërkimin te planet e prekura. `AutomaticRepairTests` kontrollon riparimin para nisjes dhe `InTransitRepairTests` riparimin pas nisjes.
+- `SupplySourceSelector` përdor kërkim mbrapsht me një kufi optimist të kohës për të përjashtuar origjinat e paarritshme para kërkimit me etiketa. `SupplySourceTests` kontrollon një origjinë të shkëputur, një rrugë të re me kohë zero dhe dallimin mes anijeve me karburant të ndryshëm.
+- Për auditimin e kërkesave, profilizimin, ndryshimet e fundit të kodit dhe ekzekutimin e testeve e të matjeve u përdor një asistent me inteligjencë artificiale. Ekipi plotëson emrat, kontributin individual dhe deklarimin e ndihmës në README sipas udhëzimeve të profesorit.
+
+## Për dorëzim
+
+1. Plotëso autorin, ekipin, lëndën dhe deklarimin e ndihmës sipas udhëzimeve. Përgatit shpjegimin e algoritmit dhe demonstrimin me [udhëzuesin e prezantimit](PREZANTIMI.md).
+2. Kur të njoftohen formati i vlerësuesit, buxheti dhe koeficientët e konkursit, krahasoji me CNX/JSON dhe me funksionin e pikëzimit. Nëse afati do të ndërpritet nga jashtë, testoje prodhimin e një plani të lexueshëm para ndërprerjes.
+3. Dorëzo kodin, testet, README dhe provat eksperimentale sipas mënyrës së kërkuar nga profesori.
