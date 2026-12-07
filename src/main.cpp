@@ -11,7 +11,6 @@ struct CliOptions {
     double milliseconds = 5000, horizon = -1, tick = -1, mortality = 0.01;
     std::uint64_t memoryMB = 512, seed = 42;
     std::size_t maxStates = 10000, maxLabels = 100000, maxPerNode = 16, maxCandidates = 100000, maxDpCells = 2000000;
-    std::size_t hybridPasses = 3;
     bool summary = false, stochastic = false, robust = false, pruning = true, autoSupply = true, incremental = true;
 };
 std::uint64_t unsignedValue(const std::string& text) {
@@ -31,11 +30,12 @@ void usage() {
         "  --route dijkstra|constrained|adaptive  --strategy greedy|hybrid|adaptive\n"
         "  --time-ms 5000 --memory-mb 512 --seed 42 --stochastic --robust\n"
         "  --max-states 10000 --max-labels 100000 --max-per-node 16\n"
-        "  --max-candidates 100000 --max-dp-cells 2000000 --hybrid-passes 1|2|3\n"
+        "  --max-candidates 100000 --max-dp-cells 2000000\n"
         "  --horizon DAYS --tick DAYS --mortality 0.01\n"
         "  --summary --no-pruning --no-auto-supply --full-replan\n";
 }
-void parseOptions(int argc, char** argv, CliOptions& options) {
+CliOptions parseOptions(int argc, char** argv) {
+    CliOptions options;
     for (int i = 1; i < argc; ++i) {
         std::string flag = argv[i];
         auto value = [&]() { if (++i >= argc) throw std::invalid_argument("Missing value for " + flag); return std::string(argv[i]); };
@@ -51,11 +51,6 @@ void parseOptions(int argc, char** argv, CliOptions& options) {
         else if (flag == "--max-per-node") options.maxPerNode = unsignedValue(value());
         else if (flag == "--max-candidates") options.maxCandidates = unsignedValue(value());
         else if (flag == "--max-dp-cells") options.maxDpCells = unsignedValue(value());
-        else if (flag == "--hybrid-passes") {
-            const auto count = unsignedValue(value());
-            if (count < 1 || count > 3) throw std::invalid_argument("Hybrid passes must be between 1 and 3");
-            options.hybridPasses = static_cast<std::size_t>(count);
-        }
         else if (flag == "--horizon") { options.horizon = realValue(value()); if (options.horizon < 0) throw std::invalid_argument("Negative horizon"); }
         else if (flag == "--tick") { options.tick = realValue(value()); if (options.tick <= 0) throw std::invalid_argument("Invalid tick"); }
         else if (flag == "--mortality") options.mortality = realValue(value());
@@ -78,10 +73,10 @@ void parseOptions(int argc, char** argv, CliOptions& options) {
         throw std::invalid_argument("Invalid routing algorithm");
     if (options.strategy != "greedy" && options.strategy != "hybrid" && options.strategy != "adaptive")
         throw std::invalid_argument("Invalid scheduling strategy");
+    return options;
 }
 void writeMinimal(const CliOptions& options, const char* status, const char* error, bool inputComplete,
     std::chrono::steady_clock::time_point started) {
-    if (options.output == "-") std::cout.flush();
     FILE* file = options.output == "-" ? stdout : std::fopen(options.output.c_str(), "w");
     if (!file) return;
     std::fprintf(file, "{\"schema\":\"chronos-nexus-result-v1\",\"status\":\"%s\",\"input_complete\":%s,"
@@ -93,11 +88,10 @@ void writeMinimal(const CliOptions& options, const char* status, const char* err
 }
 int main(int argc, char** argv) {
     const auto started = std::chrono::steady_clock::now();
-    std::ios::sync_with_stdio(false);
     CliOptions options;
     bool inputComplete = false;
     try {
-        parseOptions(argc, argv, options);
+        options = parseOptions(argc, argv);
         const auto memoryBytes = options.memoryMB * 1024 * 1024;
         ProcessMemoryLimit memoryLimit(memoryBytes);
         const double setupTime = std::chrono::duration<double, std::milli>(
@@ -121,7 +115,6 @@ int main(int argc, char** argv) {
         metadata.stochastic = options.stochastic; metadata.robust = options.robust; metadata.pruning = options.pruning;
         metadata.timeBudgetMs = options.milliseconds; metadata.memoryBudgetBytes = memoryBytes;
         metadata.hardMemoryLimit = memoryBytes != 0;
-        metadata.hybridPasses = options.hybridPasses;
         metadata.initialPlanets = scenario.galaxy.getPlanetCount(); metadata.initialRoutes = scenario.galaxy.getRouteCount();
         auto baseline = CivilizationBaseline::capture(scenario.galaxy, scenario.resources);
         SchedulerConfig config;
@@ -133,7 +126,6 @@ int main(int argc, char** argv) {
         config.routing.maxLabelsPerNode = options.maxPerNode; config.routing.dominancePruning = options.pruning;
         config.incrementalReplanning = options.incremental;
         config.maxCandidateChecks = options.maxCandidates; config.groupByOrigin = options.pruning;
-        config.hybridPasses = options.hybridPasses;
         config.strategy = options.strategy == "hybrid" ? SchedulingStrategy::Hybrid
             : (options.strategy == "adaptive" ? SchedulingStrategy::Adaptive : SchedulingStrategy::Greedy);
         FlightExecutionOptions execution;
@@ -199,7 +191,6 @@ int main(int argc, char** argv) {
         writeResult(*result, scenario, flights, construction, dynamic, civilization,
             infrastructure, baseline, budget, metadata, options.summary);
         *result << '\n';
-        result->flush();
         if (!*result) throw std::runtime_error("Output write failed");
         return 0;
     } catch (const BudgetStopped&) {
